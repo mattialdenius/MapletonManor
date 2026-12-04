@@ -1,0 +1,21 @@
+THE MYSTERY OF MAPLETON MANOR – Englisch-Detektivspiel (Realschule BW)
+=====================================================================
+Version: v0.1.0 (Prototyp, Phase 2) · Autor: M. Aldenius
+
+WORUM GEHT ES?
+Ein Zweierteam ermittelt an einem iPad in einem alten Herrenhaus.
+Die Kinder erkunden Haus und Garten, sammeln Hinweise, verhören
+Verdächtige mit selbst gebauten Fragen, finden Widersprüche und
+überführen den Dieb.
+
+Klasse 7, Fall 1 „The Missing Painting“ (bis Unit 2).
+Jeder Start wählt zufällig eine von 3 Varianten (anderer Täter).
+
+DATEIEN
+index.html         Technik und Design
+daten/klasse7.js   Fall Klasse 7 (Texte, Hinweise, Lösungen)
+docs/design/       Designvorlage (nur Referenz)
+
+DATENSCHUTZ
+Es wird nichts gespeichert und nichts übertragen. Kein Login, keine Namen,
+keine Cookies, kein localStorage.

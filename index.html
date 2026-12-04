@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  THE MYSTERY OF MAPLETON MANOR – Englisch-Detektivspiel (Realschule BW)
+  =====================================================================
+  Version: v0.1.0
+  Autor:   M. Aldenius (mit Claude)
+
+  Änderungsliste
+  --------------
+  v0.1.0 (04.12.2026) – Erster Prototyp (Phase 2), Klasse 7, Fall 1
+    - Frei begehbares Haus mit Garten (Tippen = hinlaufen)
+    - Spuren untersuchen, Zeugen befragen, Verhöre mit Satzbausteinen
+    - Notizbuch, „That doesn't match!“, Zeitleiste, Anklage
+    - 3 Varianten (anderer Täter), Ampel mit 3/4/5 Verdächtigen
+
+  Aufbau
+  ------
+  index.html          = Technik + Design (diese Datei)
+  daten/klasse7.js    = Fall für Klasse 7 (alle Texte, Hinweise, Lösungen)
+
+  Datenschutz: Es wird nichts gespeichert und nichts übertragen.
+  =====================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Mystery of Mapleton Manor</title>
+<style>
+/* ===================== FARBEN & SCHRIFTEN (Designboard) ===================== */
+:root{
+  --navy:#1B3A57; --dunkel:#10202f; --bordeaux:#8B1E3F; --gold:#F4B942; --gruen:#2E7D32; --creme:#EBE1D9;
+  --papier:#f6efe3; --holz:#5a3a22;
+  --f-titel:"Baskerville","Hoefler Text",Georgia,"Times New Roman",serif;
+  --f-text:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --f-hand:"Marker Felt","Chalkboard SE","Comic Sans MS",cursive;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--f-text);color:var(--dunkel);background:#2b2018;
+  background-image:radial-gradient(circle at 50% 0%, #4a3426 0, #2b2018 60%);background-attachment:fixed;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{max-width:1100px;margin:0 auto;padding:10px 10px 34px;min-height:100vh}
+footer{position:fixed;left:0;right:0;bottom:0;text-align:center;font-size:.75rem;color:rgba(255,240,220,.7);padding:4px;pointer-events:none}
+h1,h2,h3{font-family:var(--f-titel)}
+
+/* Knöpfe */
+.knopf{font-family:var(--f-text);font-weight:800;font-size:1.2rem;padding:.55em 1.2em;min-height:56px;border-radius:14px;cursor:pointer;
+  border:3px solid var(--dunkel);box-shadow:0 4px 0 var(--dunkel);background:var(--gold);color:var(--dunkel)}
+.knopf:active{transform:translateY(3px);box-shadow:0 1px 0 var(--dunkel)}
+.knopf.bordeaux{background:var(--bordeaux);color:#fff}
+.knopf.navy{background:var(--navy);color:#fff}
+.knopf.gruen{background:var(--gruen);color:#fff}
+.knopf.hell{background:var(--creme)}
+.knopf:disabled{opacity:.45}
+.reihe{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+
+/* Karten / Papier */
+.papier{background:var(--papier);border:3px solid var(--holz);border-radius:14px;padding:16px 18px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.de{color:#4a3f35;font-size:1rem;line-height:1.35}
+.gross{font-size:1.25rem;line-height:1.45}
+
+/* ===================== START ===================== */
+.start{position:relative;border-radius:18px;overflow:hidden;border:4px solid var(--gold);min-height:560px}
+.start svg.hg{position:absolute;inset:0;width:100%;height:100%}
+.start-inhalt{position:relative;padding:20px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.titelschild{background:var(--navy);border:4px solid var(--gold);border-radius:14px;padding:10px 30px;text-align:center;color:#f7e7c4;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.titelschild .klein{font-family:var(--f-titel);letter-spacing:.2em;font-size:1.1rem}
+.titelschild .gross{font-family:var(--f-titel);font-weight:700;font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;letter-spacing:.04em}
+.start-zeile{display:flex;gap:22px;align-items:center;flex-wrap:wrap;justify-content:center}
+.schloss{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#d7dde5 0 55%,#8f9bab 56% 62%,#d7dde5 63% 100%);
+  border:5px solid var(--dunkel);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.schloss div{width:88px;height:88px;border-radius:50%;background:var(--navy);color:#fff;font-weight:900;font-size:3rem;display:flex;align-items:center;justify-content:center;border:4px solid var(--dunkel)}
+.box-dunkel{background:rgba(16,32,47,.9);border:3px solid var(--gold);border-radius:14px;padding:12px 16px;color:#fff;text-align:center}
+.box-dunkel .t{font-family:var(--f-titel);font-weight:700;letter-spacing:.08em;margin-bottom:8px}
+.sterne{display:flex;gap:10px}
+.stern{width:66px;height:66px;border-radius:50%;border:3px solid var(--dunkel);color:#fff;font-size:1.15rem;cursor:pointer;opacity:.55;box-shadow:0 3px 0 var(--dunkel)}
+.stern.an{opacity:1;outline:4px solid #fff;outline-offset:2px}
+.stern.s0{background:var(--gruen)} .stern.s1{background:var(--gold);color:var(--dunkel)} .stern.s2{background:#c0392b}
+
+/* ===================== BRIEFING ===================== */
+.brief{max-width:760px;margin:20px auto}
+.brief p.en{font-family:var(--f-titel);font-size:1.35rem;line-height:1.5;margin:6px 0}
+
+/* ===================== WELT ===================== */
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chip{background:rgba(16,32,47,.92);color:#fff;border:2px solid var(--gold);border-radius:22px;padding:6px 12px;font-weight:700;font-size:.95rem;white-space:nowrap}
+.chip.fertig{border-color:#7bd88f;color:#c8f5d0}
+.hud .platz{flex:1}
+.hud .knopf{min-height:48px;font-size:1rem;padding:.4em .9em}
+svg.karte{width:100%;height:auto;max-height:calc(100vh - 120px);display:block;border:4px solid var(--gold);border-radius:14px;background:#6f9f4f;touch-action:none}
+.marker{cursor:pointer}
+@keyframes glimmen{0%,100%{opacity:.35}50%{opacity:.95}}
+.glanz{animation:glimmen 1.6s ease-in-out infinite}
+
+/* ===================== OVERLAYS ===================== */
+.overlay{position:fixed;inset:0;background:rgba(10,15,20,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.dialog{background:var(--papier);border:4px solid var(--holz);border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 0 rgba(0,0,0,.4)}
+.dialog h2{margin:0 0 8px;color:var(--navy)}
+.dialog.fehler h2{color:var(--bordeaux)}
+.portrait-zeile{display:flex;gap:14px;align-items:flex-start}
+.portrait{flex:none;width:110px;height:130px;border:4px solid var(--gold);border-radius:10px;background:#cfe0ea;overflow:hidden}
+.blase{position:relative;background:#fff;border:3px solid var(--dunkel);border-radius:18px;padding:10px 14px;font-family:var(--f-titel);font-size:1.25rem;line-height:1.4;flex:1}
+.blase+.blase{margin-top:8px}
+.fragenliste{display:grid;gap:8px;margin-top:12px}
+.frage-knopf{text-align:left;font-size:1.05rem;padding:10px 12px;border:3px solid var(--navy);border-radius:12px;background:#fff;cursor:pointer;display:flex;gap:10px;align-items:center;min-height:52px}
+.frage-knopf.ok{background:#e3f3e5;border-color:var(--gruen)}
+.frage-knopf .haken{width:28px;height:28px;border-radius:50%;border:2px solid var(--navy);flex:none;display:flex;align-items:center;justify-content:center;font-weight:900}
+.frage-knopf.ok .haken{background:var(--gruen);color:#fff;border-color:var(--gruen)}
+.bauen{background:var(--navy);border:3px solid var(--gold);border-radius:14px;padding:12px;margin-top:12px;color:#fff}
+.slots,.vorrat{display:flex;flex-wrap:wrap;gap:8px;min-height:58px;padding:6px;border-radius:10px}
+.slots{border:2px dashed #9fb3c8;background:rgba(255,255,255,.06)}
+.kachel{background:var(--creme);color:var(--dunkel);border:3px solid var(--dunkel);border-radius:10px;padding:8px 14px;font-weight:800;font-size:1.2rem;cursor:pointer;box-shadow:0 3px 0 var(--dunkel);min-height:48px}
+.kachel.fest{background:#c9d7e4;cursor:default}
+.liste-auswahl{display:grid;gap:8px}
+.auswahl{text-align:left;background:#fff;border:3px solid #b9a77f;border-radius:12px;padding:8px 12px;cursor:pointer;font-size:1.05rem;line-height:1.35}
+.auswahl.an{border-color:var(--bordeaux);background:#fbe9ee;box-shadow:0 0 0 3px rgba(139,30,63,.25)}
+.auswahl.erledigt{opacity:.5;text-decoration:line-through}
+.auswahl small{display:block;color:#6b5d4f;font-weight:700}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.zwei{grid-template-columns:1fr}}
+.nb-abschnitt h3{margin:12px 0 6px;color:var(--bordeaux)}
+.nb-eintrag{background:#fff;border-left:5px solid var(--gold);padding:6px 10px;margin:5px 0;border-radius:6px}
+.nb-eintrag b{color:var(--navy)}
+.beispiel{background:#fff;border-left:6px solid var(--gruen);padding:8px 12px;margin:10px 0;font-size:1.1rem}
+.zeit-slot{min-height:50px;border:2px dashed #b9a77f;border-radius:10px;padding:8px 12px;margin:6px 0;background:#fff;display:flex;gap:10px;align-items:center;font-size:1.05rem}
+.zeit-slot b{color:var(--bordeaux)}
+.personen-wahl{display:flex;gap:10px;flex-wrap:wrap}
+.person-karte{width:120px;text-align:center;border:3px solid #b9a77f;border-radius:12px;background:#fff;padding:6px;cursor:pointer}
+.person-karte.an{border-color:var(--bordeaux);box-shadow:0 0 0 3px rgba(139,30,63,.3)}
+.person-karte .portrait{width:100%;height:110px;border-width:2px}
+.schritt-kopf{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.schritt{padding:4px 12px;border-radius:16px;background:#ddd2c0;font-weight:700}
+.schritt.jetzt{background:var(--gold)} .schritt.fertig{background:#a8dcb2}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<footer>The Mystery of Mapleton Manor · v0.1.0 · M. Aldenius</footer>
+
+<script src="daten/klasse7.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   1) EINSTELLUNGEN
+   ===================================================================== */
+const VERSION = "v0.1.0";
+const KLASSEN = [6, 7, 8];
+const STERNE = ["★", "★★", "★★★"];
+const ZELLE = 20, SPALTEN = 40, ZEILEN = 30;            // Karte 800 x 600, Raster für die Wege
+const TEMPO = 220;                                       // Pixel pro Sekunde
+
+/* Erklärtexte (Klasse 7: Deutsch) */
+const ERKL = {
+  widerspruch: { text: "Diese beiden Infos widersprechen sich nicht. Sucht eine Aussage, die nicht zu einem Hinweis passt.",
+    beispiel: "Tipp: Achtet auf Uhrzeiten (at seven, at eight) und auf Wörter wie <b>never</b>, <b>yet</b>, <b>all evening</b>." },
+  zeit: { text: "Die Reihenfolge stimmt noch nicht. Lest die Sätze noch einmal: Was passierte zuerst, was danach?",
+    beispiel: "Tipp: Erst kamen die Gäste, dann ging das Licht aus – und erst danach kam das Licht zurück." },
+  anklage: { text: "Die Anklage überzeugt noch nicht. Prüft den Täter, die beiden Beweise und die Begründung.",
+    beispiel: "Tipp: Ein guter Beweis zeigt, dass die Person <b>lügt</b> (Widerspruch) oder <b>in der Bibliothek</b> war." }
+};
+
+/* =====================================================================
+   2) KARTE: Wände, Möbel, Räume  (x, y, Breite, Höhe)
+   ===================================================================== */
+const WAENDE = [
+  [36,56,528,8], [36,56,8,488], [556,56,8,388], [556,496,8,48], [36,536,244,8], [320,536,244,8],
+  [216,56,8,94], [216,190,8,210], [216,440,8,104],
+  [376,56,8,94], [376,190,8,210], [376,440,8,104],
+  [36,286,188,8], [376,286,188,8],
+  [616,76,158,6], [616,76,6,178], [768,76,6,178], [616,248,64,6], [722,248,52,6]
+];
+const MOEBEL = [
+  { r: [46,64,168,18], f: "#6b4423" },                 // Bücherregal Library
+  { r: [150,108,56,28], f: "#7a4a24" },                // Schreibtisch
+  { r: [58,234,80,28], f: "#8B1E3F" },                 // Sofa
+  { r: [46,300,24,150], f: "#c9b79a" },                // Küchenzeile
+  { r: [56,472,44,40], f: "#3b3b3b" },                 // Ofen
+  { r: [120,420,60,34], f: "#b08955" },                // Küchentisch
+  { r: [384,64,170,14], f: "#6b4423" },                // Regal Study
+  { r: [430,96,90,30], f: "#7a4a24" },                 // Schreibtisch Study
+  { r: [420,360,120,60], f: "#7a4a24" },               // Esstisch
+  { r: [226,64,30,16], f: "#5a3a22" },                 // Garderobe
+  { r: [348,64,26,16], f: "#5a3a22" },                 // Stiefelablage
+  { r: [628,96,26,140], f: "#8a6a3f" }, { r: [740,96,24,140], f: "#8a6a3f" }   // Tische Gewächshaus
+];
+const BRUNNEN = { x: 690, y: 420, r: 34 };
+const RAEUME = [
+  { name: "LIBRARY", r: [44,64,172,222], boden: "#a8743f", muster: "dielen" },
+  { name: "KITCHEN", r: [44,294,172,242], boden: "#d9d2c3", muster: "fliesen" },
+  { name: "HALL", r: [224,64,152,472], boden: "#b9a88c", muster: "stein" },
+  { name: "STUDY", r: [384,64,172,222], boden: "#3f6b4a", muster: "teppich" },
+  { name: "DINING ROOM", r: [384,294,172,242], boden: "#9a6a3a", muster: "dielen" },
+  { name: "GREENHOUSE", r: [622,82,146,166], boden: "#cfe8e0", muster: "glas" }
+];
+
+/* =====================================================================
+   3) ZUSTAND DER RUNDE (wird nirgends gespeichert)
+   ===================================================================== */
+const Z = { klasse: 7, stufe: 1, fall: null };
+const app = document.getElementById("app");
+function html(s){ const d = document.createElement("div"); d.innerHTML = s.trim(); return d.firstElementChild; }
+function leeren(){ app.innerHTML = ""; document.querySelectorAll(".overlay").forEach(o => o.remove()); }
+function mischen(l){ const a = l.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* Fall vorbereiten: Variante, Verdächtige, sichtbare Spuren */
+function fallStarten(){
+  const D = MAPLETON.faelle[Z.klasse];
+  const vi = Math.floor(Math.random() * 3), v = D.varianten[vi];
+  const taeter = D.taeter[v];
+  let verd = ["grant", "ray", "dalton", "harris"];
+  if (Z.stufe === 0) verd = [taeter, "harris", D.gruenDazu[v]];
+  if (Z.stufe === 2) verd = verd.concat(["patel"]);
+  const da = id => !D.personen[id].verdaechtig || verd.includes(id);
+  const tx = t => (typeof t === "string" ? t : t[v]);
+  const spuren = D.spuren.filter(s => !s.person || verd.includes(s.person)).map(s => ({ ...s, text: tx(s.text) }));
+  const zeugenHinweise = [];
+  ["lady", "tom"].forEach(z => D.zeugen[z].hinweise.forEach(h => { if (!h.person || verd.includes(h.person)) zeugenHinweise.push({ id: h.id, von: z, text: tx(h.text) }); }));
+  // Fall-Nummer für die Lehrer-Seite (später): letzte Ziffer verrät nichts direkt
+  const fallNr = 100 + Math.floor(Math.random() * 300) * 3 + vi;
+  Z.fall = {
+    D, v, taeter, verd, da, tx, spuren, zeugenHinweise, fallNr,
+    gefunden: new Set(), gehoert: new Set(), gefragt: {}, // gefragt[person] = Set(q)
+    pos: { x: 300, y: 510 }
+  };
+  verd.forEach(p => Z.fall.gefragt[p] = new Set());
+}
+function pflicht(){
+  const F = Z.fall;
+  const sp = F.spuren.filter(s => !s.extra);
+  return {
+    spuren: [sp.filter(s => F.gefunden.has(s.id)).length, sp.length],
+    zeugen: [F.gehoert.size, 2],
+    verhoer: [F.verd.reduce((a, p) => a + F.gefragt[p].size, 0), F.verd.length * F.D.fragen.length]
+  };
+}
+function allesErledigt(){ const p = pflicht(); return p.spuren[0] === p.spuren[1] && p.zeugen[0] === p.zeugen[1] && p.verhoer[0] === p.verhoer[1]; }
+
+/* =====================================================================
+   4) ZEICHNUNGEN
+   ===================================================================== */
+const U = 'stroke="#10202f" stroke-width="2.5" stroke-linejoin="round"';
+function figurSVG(x, y, farbe, haar, detektiv){
+  return `<g transform="translate(${x},${y})">
+    <ellipse cx="0" cy="12" rx="15" ry="6" fill="rgba(0,0,0,.25)"/>
+    <ellipse cx="0" cy="2" rx="13" ry="11" fill="${farbe}" ${U}/>
+    <circle cx="0" cy="-10" r="9" fill="#f1c9a5" ${U}/>
+    ${detektiv
+      ? `<path d="M-10 -12 Q0 -24 10 -12 Z" fill="#6b4423" ${U}/><rect x="-12" y="-13" width="24" height="4" rx="2" fill="#6b4423" ${U}/>`
+      : `<path d="M-9 -12 Q0 -22 9 -12 Q0 -15 -9 -12 Z" fill="${haar}" ${U}/>`}
+  </g>`;
+}
+function portraitSVG(p){
+  return `<svg viewBox="0 0 110 130" width="100%" height="100%"><rect width="110" height="130" fill="#cfe0ea"/>
+    <path d="M10 130 Q12 92 55 88 Q98 92 100 130 Z" fill="${p.farbe}" ${U}/>
+    ${p.frau ? `<path d="M26 52 Q22 96 34 100 L76 100 Q88 96 84 52 Z" fill="${p.haar}" ${U}/>` : ""}
+    <rect x="46" y="74" width="18" height="18" fill="#f1c9a5" ${U}/>
+    <ellipse cx="55" cy="55" rx="26" ry="30" fill="#f1c9a5" ${U}/>
+    <path d="M29 50 Q30 20 55 20 Q80 20 81 50 Q70 34 55 36 Q40 34 29 50 Z" fill="${p.haar}" ${U}/>
+    <circle cx="45" cy="56" r="3" fill="#10202f"/><circle cx="65" cy="56" r="3" fill="#10202f"/>
+    <path d="M46 72 Q55 78 64 72" fill="none" ${U}/></svg>`;
+}
+function lupeSVG(x, y, erledigt, glanz){
+  return `<g class="marker" data-spur="${x},${y}">
+    ${glanz && !erledigt ? `<circle cx="${x}" cy="${y}" r="20" fill="#F4B942" class="glanz"/>` : ""}
+    <circle cx="${x}" cy="${y}" r="13" fill="${erledigt ? "#a8dcb2" : "#fff7e0"}" stroke="#10202f" stroke-width="3"/>
+    ${erledigt ? `<path d="M${x-6} ${y} l4 5 l8 -9" fill="none" stroke="#2E7D32" stroke-width="3.5" stroke-linecap="round"/>`
+      : `<circle cx="${x-2}" cy="${y-2}" r="5" fill="none" stroke="#10202f" stroke-width="2.5"/><path d="M${x+2} ${y+2} l5 5" stroke="#10202f" stroke-width="3" stroke-linecap="round"/>`}
+  </g>`;
+}
+function karteSVG(){
+  const F = Z.fall, s = [];
+  s.push(`<svg class="karte" viewBox="0 0 800 600" id="karte">`);
+  // Garten
+  s.push(`<rect width="800" height="600" fill="#6f9f4f"/>`);
+  for (let i = 0; i < 70; i++){ const x = (i * 137) % 800, y = (i * 89) % 600; s.push(`<circle cx="${x}" cy="${y}" r="2" fill="#5e8d42"/>`); }
+  s.push(`<path d="M300 544 L300 600 M300 572 L800 572 M560 470 L640 470 Q690 470 690 386 M701 254 L701 300 Q701 386 690 386" stroke="#d8c7a0" stroke-width="30" fill="none" stroke-linecap="round"/>`);
+  s.push(`<circle cx="${BRUNNEN.x}" cy="${BRUNNEN.y}" r="${BRUNNEN.r}" fill="#9aa3ad" ${U}/><circle cx="${BRUNNEN.x}" cy="${BRUNNEN.y}" r="${BRUNNEN.r - 8}" fill="#6fb6d9"/><circle cx="${BRUNNEN.x}" cy="${BRUNNEN.y}" r="6" fill="#dfe7ee" ${U}/>`);
+  [[600,560],[780,330],[610,320],[580,40],[790,40]].forEach(([x,y]) => s.push(`<circle cx="${x}" cy="${y}" r="24" fill="#3f7a35" ${U}/><circle cx="${x-6}" cy="${y-6}" r="10" fill="#5a9a49"/>`));
+  s.push(`<rect x="740" y="548" width="50" height="10" fill="#5a3a22" ${U}/>`);  // Tor
+  // Räume
+  RAEUME.forEach(r => {
+    const [x, y, w, h] = r.r;
+    s.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${r.boden}"/>`);
+    if (r.muster === "dielen") for (let yy = y + 14; yy < y + h; yy += 14) s.push(`<line x1="${x}" y1="${yy}" x2="${x + w}" y2="${yy}" stroke="rgba(0,0,0,.12)"/>`);
+    if (r.muster === "fliesen") for (let xx = x; xx < x + w; xx += 20) for (let yy = y; yy < y + h; yy += 20) if (((xx - x) / 20 + (yy - y) / 20) % 2 === 0) s.push(`<rect x="${xx}" y="${yy}" width="20" height="20" fill="rgba(0,0,0,.08)"/>`);
+    if (r.muster === "stein") s.push(`<rect x="${x + 50}" y="${y + 20}" width="52" height="${h - 20}" fill="#8B1E3F" opacity=".85"/><rect x="${x + 56}" y="${y + 20}" width="40" height="${h - 20}" fill="none" stroke="#F4B942" stroke-width="2" opacity=".7"/>`);
+    if (r.muster === "teppich") s.push(`<rect x="${x + 20}" y="${y + 60}" width="${w - 40}" height="${h - 90}" fill="#7a2a3a" opacity=".6" rx="6"/>`);
+    if (r.muster === "glas") for (let xx = x; xx < x + w; xx += 24) s.push(`<line x1="${xx}" y1="${y}" x2="${xx}" y2="${y + h}" stroke="rgba(255,255,255,.6)"/>`);
+  });
+  // Bibliothek: leerer Rahmen + Teppich, Gewächshaus-Pflanzen
+  s.push(`<rect x="96" y="84" width="34" height="24" fill="none" stroke="#F4B942" stroke-width="4"/>`);
+  s.push(`<ellipse cx="150" cy="200" rx="52" ry="26" fill="#2c4f6e" opacity=".75"/>`);
+  for (let i = 0; i < 6; i++) s.push(`<circle cx="${641}" cy="${106 + i * 24}" r="8" fill="#3f7a35"/><circle cx="${752}" cy="${106 + i * 24}" r="8" fill="#4f8f3f"/>`);
+  // Möbel
+  MOEBEL.forEach(m => { const [x, y, w, h] = m.r; s.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${m.f}" ${U}/>`); });
+  s.push(`<rect x="62" y="478" width="32" height="28" rx="3" fill="#555"/><circle cx="70" cy="486" r="4" fill="${F.v === "D" ? "#7a8ba0" : "#e85d3a"}"/>`); // Ofen-Platte
+  for (let i = 0; i < 4; i++) s.push(`<rect x="${428 + i * 28}" y="352" width="18" height="8" fill="#5a3a22"/><rect x="${428 + i * 28}" y="420" width="18" height="8" fill="#5a3a22"/>`);
+  // Wände
+  WAENDE.forEach(([x, y, w, h]) => s.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${x >= 616 ? "#dfeff0" : "#3a2a1e"}" ${x >= 616 ? 'stroke="#7aa3a8" stroke-width="1"' : ""}/>`));
+  s.push(`<rect x="44" y="160" width="6" height="40" fill="#8fd3f4"/>`); // Fenster Library
+  // Raumnamen
+  RAEUME.forEach(r => { const [x, y, w] = r.r; s.push(`<text x="${x + w / 2}" y="${y + 16}" text-anchor="middle" font-family="Georgia" font-weight="700" font-size="12" fill="rgba(255,255,255,.85)" stroke="rgba(0,0,0,.45)" stroke-width="3" paint-order="stroke">${r.name}</text>`); });
+  // Spuren
+  F.spuren.forEach(sp => s.push(lupeSVG(sp.pos[0], sp.pos[1], F.gefunden.has(sp.id), Z.stufe === 0 && !sp.extra).replace(`data-spur="${sp.pos[0]},${sp.pos[1]}"`, `data-spur="${sp.id}"`)));
+  // Personen
+  Object.entries(F.D.personen).forEach(([id, p]) => {
+    if (!F.da(id)) return;
+    const [x, y] = p.pos;
+    const fertig = p.zeuge ? F.gehoert.has(id) : F.gefragt[id].size === F.D.fragen.length;
+    s.push(`<g class="marker" data-person="${id}">${figurSVG(x, y, p.farbe, p.haar, false)}
+      <g transform="translate(${x + 14},${y - 30})"><rect x="-2" y="-12" width="26" height="20" rx="8" fill="${fertig ? "#a8dcb2" : "#fff"}" ${U}/>
+      <text x="11" y="3" text-anchor="middle" font-size="13" font-weight="900" fill="#10202f">${fertig ? "✓" : "…"}</text></g>
+      <text x="${x}" y="${y + 30}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" stroke="#10202f" stroke-width="3" paint-order="stroke">${p.name}</text></g>`);
+  });
+  // Spielfigur
+  s.push(`<g id="spieler" transform="translate(${F.pos.x},${F.pos.y})">${figurSVG(0, 0, "#8a5a2e", "#6b4423", true)}</g>`);
+  s.push(`</svg>`);
+  return s.join("");
+}
+
+/* =====================================================================
+   5) WEGE FINDEN (Raster 20 px, Breitensuche)
+   ===================================================================== */
+let BLOCK = null;
+function rasterBauen(){
+  BLOCK = Array.from({ length: ZEILEN }, () => Array(SPALTEN).fill(false));
+  const sperre = (x, y, w, h) => {
+    for (let c = Math.floor(x / ZELLE); c <= Math.floor((x + w - 1) / ZELLE); c++)
+      for (let r = Math.floor(y / ZELLE); r <= Math.floor((y + h - 1) / ZELLE); r++)
+        if (r >= 0 && r < ZEILEN && c >= 0 && c < SPALTEN) BLOCK[r][c] = true;
+  };
+  WAENDE.forEach(w => sperre(...w));
+  MOEBEL.forEach(m => sperre(...m.r));
+  sperre(BRUNNEN.x - BRUNNEN.r + 6, BRUNNEN.y - BRUNNEN.r + 6, 2 * BRUNNEN.r - 12, 2 * BRUNNEN.r - 12);
+  Object.entries(Z.fall.D.personen).forEach(([id, p]) => { if (Z.fall.da(id)) sperre(p.pos[0] - 8, p.pos[1] - 8, 16, 16); });
+}
+const zelleVon = (x, y) => [Math.max(0, Math.min(SPALTEN - 1, Math.floor(x / ZELLE))), Math.max(0, Math.min(ZEILEN - 1, Math.floor(y / ZELLE)))];
+const mitte = (c, r) => ({ x: c * ZELLE + ZELLE / 2, y: r * ZELLE + ZELLE / 2 });
+function wegFinden(start, istZiel){
+  const [sc, sr] = zelleVon(start.x, start.y);
+  const key = (c, r) => r * SPALTEN + c, vor = new Map([[key(sc, sr), null]]), q = [[sc, sr]];
+  while (q.length){
+    const [c, r] = q.shift();
+    if (istZiel(c, r)){
+      const weg = []; let k = key(c, r);
+      while (k !== null){ weg.unshift(mitte(k % SPALTEN, Math.floor(k / SPALTEN))); k = vor.get(k); }
+      return weg;
+    }
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc, dr]) => {
+      const nc = c + dc, nr = r + dr;
+      if (nc < 0 || nr < 0 || nc >= SPALTEN || nr >= ZEILEN || BLOCK[nr][nc] || vor.has(key(nc, nr))) return;
+      vor.set(key(nc, nr), key(c, r)); q.push([nc, nr]);
+    });
+  }
+  return null;
+}
+let laufTimer = null;
+function laufen(weg, fertig){
+  cancelAnimationFrame(laufTimer);
+  if (!weg || !weg.length){ if (fertig) fertig(); return; }
+  const F = Z.fall, el = document.getElementById("spieler");
+  let i = 0, zuletzt = performance.now();
+  const schritt = jetzt => {
+    const dt = (jetzt - zuletzt) / 1000; zuletzt = jetzt;
+    let rest = TEMPO * dt;
+    while (rest > 0 && i < weg.length){
+      const z = weg[i], dx = z.x - F.pos.x, dy = z.y - F.pos.y, d = Math.hypot(dx, dy);
+      if (d <= rest){ F.pos = { x: z.x, y: z.y }; rest -= d; i++; }
+      else { F.pos = { x: F.pos.x + dx / d * rest, y: F.pos.y + dy / d * rest }; rest = 0; }
+    }
+    el.setAttribute("transform", `translate(${F.pos.x},${F.pos.y})`);
+    if (i < weg.length) laufTimer = requestAnimationFrame(schritt); else if (fertig) fertig();
+  };
+  laufTimer = requestAnimationFrame(schritt);
+}
+function geheZu(x, y, nahe, fertig){
+  const weg = wegFinden(Z.fall.pos, (c, r) => { const m = mitte(c, r); return Math.hypot(m.x - x, m.y - y) <= nahe; });
+  if (weg) laufen(weg, fertig);
+}
+
+/* =====================================================================
+   6) BILDSCHIRME
+   ===================================================================== */
+function zeigeStart(){
+  leeren();
+  const s = html(`<div class="start">
+    <svg class="hg" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3e66"/><stop offset=".6" stop-color="#c46a6a"/><stop offset="1" stop-color="#e9a86a"/></linearGradient></defs>
+      <rect width="800" height="560" fill="url(#himmel)"/>
+      <rect x="0" y="360" width="800" height="200" fill="#2f4a2a"/>
+      <rect x="140" y="170" width="520" height="210" fill="#7a3b2e" stroke="#2a1a14" stroke-width="4"/>
+      <path d="M120 175 L400 90 L680 175 Z" fill="#3b3550" stroke="#2a1a14" stroke-width="4"/>
+      <rect x="200" y="120" width="26" height="60" fill="#5a2f25"/><rect x="560" y="120" width="26" height="60" fill="#5a2f25"/>
+      ${[0,1,2,3,4,5].map(i => `<rect x="${170 + i * 82}" y="200" width="34" height="46" fill="#f4c76a" stroke="#2a1a14" stroke-width="3"/><rect x="${170 + i * 82}" y="290" width="34" height="46" fill="${i % 2 ? "#f4c76a" : "#3a2a24"}" stroke="#2a1a14" stroke-width="3"/>`).join("")}
+      <rect x="376" y="300" width="48" height="80" fill="#3a2a24" stroke="#2a1a14" stroke-width="3"/>
+      ${[60,110,700,750].map(x => `<circle cx="${x}" cy="380" r="40" fill="#22381f"/>`).join("")}
+    </svg>
+    <div class="start-inhalt">
+      <div class="titelschild"><div class="klein">— THE MYSTERY OF —</div><div class="gross">MAPLETON MANOR</div></div>
+      <div class="start-zeile">
+        <div style="display:flex;align-items:center;gap:8px"><button class="knopf hell" data-p="-1">◀</button>
+          <div class="schloss"><div data-k>${Z.klasse}</div></div><button class="knopf hell" data-p="1">▶</button></div>
+        <div class="box-dunkel"><div class="t">DIFFICULTY</div><div class="sterne">${STERNE.map((x, i) => `<button class="stern s${i}" data-s="${i}">${x}</button>`).join("")}</div></div>
+      </div>
+      <div class="box-dunkel" data-info style="max-width:560px"></div>
+      <button class="knopf bordeaux" data-los style="font-size:1.6rem;font-family:var(--f-titel)">START CASE</button>
+    </div></div>`);
+  app.appendChild(s);
+  const gibt = k => !!MAPLETON.faelle[k];
+  const zeigen = () => {
+    s.querySelector("[data-k]").textContent = Z.klasse;
+    s.querySelectorAll(".stern").forEach(b => b.classList.toggle("an", Number(b.dataset.s) === Z.stufe));
+    s.querySelector("[data-info]").innerHTML = gibt(Z.klasse)
+      ? `<b>Case:</b> ${MAPLETON.faelle[Z.klasse].titel}<br><span style="font-size:.95rem">Stellt eure Klasse und die Schwierigkeit ein. Ihr spielt zu zweit an einem iPad.</span>`
+      : `Für Klasse ${Z.klasse} gibt es noch keinen Fall. Im Moment gibt es nur Klasse 7.`;
+    s.querySelector("[data-los]").disabled = !gibt(Z.klasse);
+  };
+  s.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const i = KLASSEN.indexOf(Z.klasse) + Number(b.dataset.p); Z.klasse = KLASSEN[(i + KLASSEN.length) % KLASSEN.length]; zeigen(); });
+  s.querySelectorAll(".stern").forEach(b => b.onclick = () => { Z.stufe = Number(b.dataset.s); zeigen(); });
+  s.querySelector("[data-los]").onclick = () => { fallStarten(); zeigeBriefing(); };
+  zeigen();
+}
+
+function zeigeBriefing(){
+  leeren();
+  const F = Z.fall, b = F.D.briefing;
+  const namen = F.verd.map(id => `<b>${F.D.personen[id].name}</b> (${F.D.personen[id].rolle})`).join(", ");
+  const s = html(`<div class="brief papier">
+    <h2 style="margin-top:0;color:var(--bordeaux)">${F.D.titel}</h2>
+    ${b.en.map(x => `<p class="en">${x}</p>`).join("")}
+    <p class="gross" style="margin-top:12px"><b>Suspects:</b> ${namen}</p>
+    <div class="beispiel">${b.de}<br><br><b>So geht's:</b> Tippt auf den Boden, dann läuft euer Detektiv dorthin. Tippt auf 🔍 (Hinweise) oder auf Personen. Alles landet im Notizbuch 📒.</div>
+    <div class="reihe"><button class="knopf bordeaux">Let's go!</button></div></div>`);
+  app.appendChild(s);
+  s.querySelector(".knopf").onclick = zeigeWelt;
+}
+
+/* ---------- Die Welt ---------- */
+function zeigeWelt(){
+  leeren();
+  const F = Z.fall, p = pflicht(), fertig = allesErledigt();
+  const chip = (t, [a, b]) => `<span class="chip ${a === b ? "fertig" : ""}">${t} ${a}/${b}</span>`;
+  const s = html(`<div>
+    <div class="hud">${chip("🔍 Clues", p.spuren)}${chip("👥 Witnesses", p.zeugen)}${chip("❓ Interviews", p.verhoer)}<span class="platz"></span>
+      <button class="knopf hell" data-woerter>Words</button><button class="knopf navy" data-buch>📒 Notebook</button>
+      <button class="knopf bordeaux" data-loesen ${fertig ? "" : "disabled"}>Solve the case</button></div>
+    ${karteSVG()}</div>`);
+  app.appendChild(s);
+  rasterBauen();
+  const svg = s.querySelector("#karte");
+  const punkt = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+  svg.addEventListener("pointerup", e => {
+    const ziel = e.target.closest("[data-spur],[data-person]");
+    if (ziel && ziel.dataset.spur){
+      const sp = F.spuren.find(x => x.id === ziel.dataset.spur);
+      geheZu(sp.pos[0], sp.pos[1], 48, () => spurZeigen(sp));
+    } else if (ziel && ziel.dataset.person){
+      const id = ziel.dataset.person, pp = F.D.personen[id].pos;
+      geheZu(pp[0], pp[1], 48, () => personZeigen(id));
+    } else {
+      const q = punkt(e); geheZu(q.x, q.y, 14);
+    }
+  });
+  s.querySelector("[data-buch]").onclick = notizbuch;
+  s.querySelector("[data-woerter]").onclick = woerter;
+  s.querySelector("[data-loesen]").onclick = () => loesen(0);
+  if (!fertig) s.querySelector("[data-loesen]").title = "Erst alle Hinweise, Zeugen und Verhöre";
+}
+function weltAktualisieren(){ const pos = Z.fall.pos; zeigeWelt(); Z.fall.pos = pos; }
+
+function overlay(inhalt){ const o = html(`<div class="overlay"><div class="dialog">${inhalt}</div></div>`); document.body.appendChild(o); return o; }
+
+function spurZeigen(sp){
+  const F = Z.fall;
+  const o = overlay(`<h2>🔍 ${sp.titel}</h2><div class="blase">${sp.text}</div>
+    <p class="de">${sp.extra ? "" : "Dieser Hinweis steht jetzt in eurem Notizbuch."}</p><div class="reihe"><button class="knopf">OK</button></div>`);
+  o.querySelector(".knopf").onclick = () => { o.remove(); if (!F.gefunden.has(sp.id)){ F.gefunden.add(sp.id); weltAktualisieren(); } };
+}
+
+function personZeigen(id){
+  const F = Z.fall, p = F.D.personen[id];
+  if (p.zeuge){
+    const hs = F.zeugenHinweise.filter(h => h.von === id);
+    const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1">
+      <h2>${p.name}</h2><div class="de">${p.rolle} · ${p.rolle_de}</div>
+      <div class="blase" style="margin-top:8px">${F.D.zeugen[id].begruessung}</div>${hs.map(h => `<div class="blase">${h.text}</div>`).join("")}</div></div>
+      <div class="reihe"><button class="knopf">OK</button></div>`);
+    o.querySelector(".knopf").onclick = () => { o.remove(); if (!F.gehoert.has(id)){ F.gehoert.add(id); weltAktualisieren(); } };
+    return;
+  }
+  verhoer(id);
+}
+
+/* ---------- Verhör ---------- */
+function verhoer(id, letzteAntwort){
+  const F = Z.fall, p = F.D.personen[id];
+  const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1">
+      <h2>${p.name}</h2><div class="de">${p.rolle} · ${p.rolle_de}</div>
+      <div class="blase" style="margin-top:8px">${letzteAntwort || "Yes? What do you want to know?"}</div></div></div>
+    <div class="fragenliste">${F.D.fragen.map(q => `<button class="frage-knopf ${F.gefragt[id].has(q.id) ? "ok" : ""}" data-q="${q.id}"><span class="haken">${F.gefragt[id].has(q.id) ? "✓" : "?"}</span>
+      <span>${F.gefragt[id].has(q.id) ? `<b>${q.bausteine.join(" ").replace(" ?", "?")}</b>` : q.de}</span></button>`).join("")}</div>
+    <div class="reihe"><button class="knopf hell" data-zu>Close</button></div>`);
+  o.querySelector("[data-zu]").onclick = () => { o.remove(); weltAktualisieren(); };
+  o.querySelectorAll("[data-q]").forEach(k => k.onclick = () => {
+    const q = F.D.fragen.find(x => x.id === k.dataset.q);
+    if (F.gefragt[id].has(q.id)){ o.remove(); verhoer(id, F.tx(F.D.antworten[id][q.id])); return; }
+    o.remove(); frageBauen(id, q);
+  });
+}
+function frageBauen(id, q){
+  const F = Z.fall, p = F.D.personen[id];
+  const fest = Z.stufe === 0 ? 1 : 0;                  // Grün: erster Baustein liegt schon
+  let gelegt = q.bausteine.slice(0, fest);
+  const vorratStart = mischen(q.bausteine.slice(fest).concat(Z.stufe === 2 ? q.falsch : []));
+  let vorrat = vorratStart.slice();
+  const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1">
+      <h2>${p.name}</h2><div class="gross">${q.de}</div></div></div>
+    <div class="bauen"><div style="font-weight:800;margin-bottom:6px">Build a question:</div><div class="slots" data-slots></div>
+      <div style="margin:8px 0 4px;font-size:.9rem;opacity:.85">Tippt die Bausteine in der richtigen Reihenfolge an:</div><div class="vorrat" data-vorrat></div></div>
+    <div class="reihe"><button class="knopf hell" data-zurueck>Back</button><button class="knopf gruen" data-fragen>Ask ✓</button></div>`);
+  const zeigen = () => {
+    o.querySelector("[data-slots]").innerHTML = gelegt.map((t, i) => `<button class="kachel ${i < fest ? "fest" : ""}" data-i="${i}">${t}</button>`).join("");
+    o.querySelector("[data-vorrat]").innerHTML = vorrat.map((t, i) => `<button class="kachel" data-v="${i}">${t}</button>`).join("");
+    o.querySelectorAll("[data-i]").forEach(k => k.onclick = () => { const i = Number(k.dataset.i); if (i < fest) return; vorrat.push(gelegt[i]); gelegt.splice(i, 1); zeigen(); });
+    o.querySelectorAll("[data-v]").forEach(k => k.onclick = () => { const i = Number(k.dataset.v); gelegt.push(vorrat[i]); vorrat.splice(i, 1); zeigen(); });
+  };
+  zeigen();
+  o.querySelector("[data-zurueck]").onclick = () => { o.remove(); verhoer(id); };
+  o.querySelector("[data-fragen]").onclick = () => {
+    if (gelegt.join(" ") === q.bausteine.join(" ")){
+      F.gefragt[id].add(q.id); o.remove(); verhoer(id, F.tx(F.D.antworten[id][q.id]));
+    } else {
+      erklaeren(q.erklaerung, "Beispiel: " + q.beispiel, () => { gelegt = q.bausteine.slice(0, fest); vorrat = vorratStart.slice(); zeigen(); });
+    }
+  };
+}
+
+function erklaeren(text, beispiel, danach){
+  const o = html(`<div class="overlay" style="z-index:60"><div class="dialog fehler"><h2>✗ Try again!</h2><p class="gross">${text}</p>
+    <div class="beispiel">${beispiel}</div><div class="reihe"><button class="knopf" disabled>Nochmal versuchen</button></div></div></div>`);
+  document.body.appendChild(o);
+  const k = o.querySelector(".knopf"); setTimeout(() => k.disabled = false, 1800);
+  k.onclick = () => { o.remove(); if (danach) danach(); };
+}
+
+/* ---------- Notizbuch & Wörter ---------- */
+function aussagenListe(){
+  const F = Z.fall, l = [];
+  F.verd.forEach(id => F.D.fragen.forEach(q => { if (F.gefragt[id].has(q.id)) l.push({ id: id + "." + q.id, von: F.D.personen[id].name, text: F.tx(F.D.antworten[id][q.id]) }); }));
+  return l;
+}
+function hinweisListe(){
+  const F = Z.fall, l = [];
+  F.spuren.filter(s => !s.extra && F.gefunden.has(s.id)).forEach(s => l.push({ id: s.id, von: s.titel, text: s.text }));
+  F.zeugenHinweise.filter(h => F.gehoert.has(h.von)).forEach(h => l.push({ id: h.id, von: F.D.personen[h.von].name, text: h.text }));
+  return l;
+}
+function notizbuch(){
+  const F = Z.fall, h = hinweisListe(), a = aussagenListe();
+  const o = overlay(`<h2>📒 Notebook</h2>
+    <div class="nb-abschnitt"><h3>Clues & witnesses</h3>${h.length ? h.map(x => `<div class="nb-eintrag"><b>${x.von}:</b> ${x.text}</div>`).join("") : `<p class="de">Noch nichts gefunden.</p>`}</div>
+    <div class="nb-abschnitt"><h3>Statements</h3>${a.length ? a.map(x => `<div class="nb-eintrag"><b>${x.von}:</b> ${x.text}</div>`).join("") : `<p class="de">Noch niemand befragt.</p>`}</div>
+    <p class="de" style="text-align:right">Case no. ${F.fallNr}</p><div class="reihe"><button class="knopf">Close</button></div>`);
+  o.querySelector(".knopf").onclick = () => o.remove();
+}
+function woerter(){
+  const o = overlay(`<h2>Words</h2>${Z.fall.D.woerter.map(([e, d]) => `<div class="nb-eintrag" style="display:flex;justify-content:space-between"><b>${e}</b><span>${d}</span></div>`).join("")}<div class="reihe"><button class="knopf">Close</button></div>`);
+  o.querySelector(".knopf").onclick = () => o.remove();
+}
+
+/* =====================================================================
+   7) DEN FALL LÖSEN: Widersprüche → Zeitleiste → Anklage
+   ===================================================================== */
+function loesen(schritt){
+  leeren();
+  const namen = ["That doesn't match!", "What happened?", "Accuse!"];
+  const kopf = `<div class="schritt-kopf">${namen.map((n, i) => `<span class="schritt ${i < schritt ? "fertig" : i === schritt ? "jetzt" : ""}">${i + 1}. ${n}</span>`).join("")}</div>`;
+  if (schritt === 0) widersprueche(kopf);
+  if (schritt === 1) zeitleiste(kopf);
+  if (schritt === 2) anklage(kopf);
+}
+function widersprueche(kopf){
+  const F = Z.fall, gruppen = F.D.widersprueche[F.v];
+  F.wGefunden = F.wGefunden || new Set();
+  let wa = null, wh = null;
+  const a = aussagenListe(), h = hinweisListe();
+  const s = html(`<div class="papier">${kopf}<h2 style="margin:0">That doesn't match!</h2>
+    <p class="gross">Wählt links eine <b>Aussage</b> und rechts einen <b>Hinweis</b>, die nicht zusammenpassen. Findet <b>zwei</b> Widersprüche. <span data-z></span></p>
+    <div class="zwei"><div><h3>Statements</h3><div class="liste-auswahl" data-a></div></div><div><h3>Clues & witnesses</h3><div class="liste-auswahl" data-h></div></div></div>
+    <div class="reihe"><button class="knopf hell" data-zurueck>Back to the manor</button><button class="knopf bordeaux" data-pruefen>That doesn't match!</button></div></div>`);
+  app.appendChild(s);
+  const zeigen = () => {
+    s.querySelector("[data-z]").innerHTML = `<b>Found: ${F.wGefunden.size} / ${gruppen.length}</b>`;
+    s.querySelector("[data-a]").innerHTML = a.map(x => `<div class="auswahl ${wa === x.id ? "an" : ""}" data-id="${x.id}"><small>${x.von}</small>${x.text}</div>`).join("");
+    s.querySelector("[data-h]").innerHTML = h.map(x => `<div class="auswahl ${wh === x.id ? "an" : ""}" data-id="${x.id}"><small>${x.von}</small>${x.text}</div>`).join("");
+    s.querySelectorAll("[data-a] .auswahl").forEach(k => k.onclick = () => { wa = k.dataset.id; zeigen(); });
+    s.querySelectorAll("[data-h] .auswahl").forEach(k => k.onclick = () => { wh = k.dataset.id; zeigen(); });
+  };
+  zeigen();
+  s.querySelector("[data-zurueck]").onclick = zeigeWelt;
+  s.querySelector("[data-pruefen]").onclick = () => {
+    if (!wa || !wh) return;
+    const gi = gruppen.findIndex(g => g.aussagen.includes(wa) && g.hinweise.includes(wh));
+    if (gi >= 0 && !F.wGefunden.has(gi)){
+      F.wGefunden.add(gi); wa = wh = null;
+      if (F.wGefunden.size === gruppen.length){
+        const o = overlay(`<h2 style="color:var(--gruen)">✓ Two lies found!</h2><p class="gross">Ihr habt beide Widersprüche gefunden. Jetzt rekonstruiert ihr den Abend.</p><div class="reihe"><button class="knopf">Next</button></div>`);
+        o.querySelector(".knopf").onclick = () => { o.remove(); loesen(1); };
+      } else {
+        const o = overlay(`<h2 style="color:var(--gruen)">✓ That doesn't match!</h2><p class="gross">Gut beobachtet! Findet noch einen Widerspruch.</p><div class="reihe"><button class="knopf">OK</button></div>`);
+        o.querySelector(".knopf").onclick = () => { o.remove(); zeigen(); };
+      }
+    } else if (gi >= 0){
+      const o = overlay(`<h2>Schon gefunden</h2><p class="gross">Diesen Widerspruch habt ihr schon. Sucht einen anderen.</p><div class="reihe"><button class="knopf">OK</button></div>`);
+      o.querySelector(".knopf").onclick = () => o.remove();
+    } else erklaeren(ERKL.widerspruch.text, ERKL.widerspruch.beispiel, () => { wa = wh = null; zeigen(); });
+  };
+}
+function zeitleiste(kopf){
+  const F = Z.fall, richtig = F.D.zeitleiste;
+  let vorrat = mischen(richtig), reihe = [];
+  const s = html(`<div class="papier">${kopf}<h2 style="margin:0">What happened?</h2>
+    <p class="gross">Tippt die Ereignisse in der richtigen Reihenfolge an.</p>
+    <div data-reihe></div><h3>Events</h3><div class="liste-auswahl" data-vorrat></div>
+    <div class="reihe"><button class="knopf hell" data-neu>Reset</button><button class="knopf gruen" data-pruefen>Check ✓</button></div></div>`);
+  app.appendChild(s);
+  const zeigen = () => {
+    s.querySelector("[data-reihe]").innerHTML = richtig.map((_, i) => `<div class="zeit-slot"><b>${i + 1}.</b> ${reihe[i] || ""}</div>`).join("");
+    s.querySelector("[data-vorrat]").innerHTML = vorrat.map((t, i) => `<div class="auswahl" data-i="${i}">${t}</div>`).join("");
+    s.querySelectorAll("[data-vorrat] .auswahl").forEach(k => k.onclick = () => { const i = Number(k.dataset.i); reihe.push(vorrat[i]); vorrat.splice(i, 1); zeigen(); });
+  };
+  zeigen();
+  s.querySelector("[data-neu]").onclick = () => { vorrat = mischen(richtig); reihe = []; zeigen(); };
+  s.querySelector("[data-pruefen]").onclick = () => {
+    if (reihe.length < richtig.length) return;
+    if (reihe.join("|") === richtig.join("|")) loesen(2);
+    else erklaeren(ERKL.zeit.text, ERKL.zeit.beispiel, () => { vorrat = mischen(richtig); reihe = []; zeigen(); });
+  };
+}
+function anklage(kopf){
+  const F = Z.fall, gruppen = F.D.widersprueche[F.v], beg = F.D.begruendung;
+  let wer = null, beweise = [], grund = null;
+  const h = hinweisListe();
+  const s = html(`<div class="papier">${kopf}<h2 style="margin:0">Accuse!</h2>
+    <h3>1. Who is the thief?</h3><div class="personen-wahl" data-p></div>
+    <h3>2. Choose two pieces of evidence</h3><div class="liste-auswahl" data-b></div>
+    <h3>3. Why?</h3><div class="liste-auswahl" data-g></div>
+    <div class="reihe"><button class="knopf bordeaux" data-los>⚖️ Accuse</button></div></div>`);
+  app.appendChild(s);
+  const gruende = () => {
+    if (!wer) return [];
+    const eigene = beg[Object.keys(F.D.taeter).find(k => F.D.taeter[k] === wer)];
+    return eigene ? [eigene.richtig].concat(eigene.falsch) : [];
+  };
+  let gruendeGemischt = [];
+  const zeigen = () => {
+    s.querySelector("[data-p]").innerHTML = F.verd.map(id => `<div class="person-karte ${wer === id ? "an" : ""}" data-id="${id}"><div class="portrait">${portraitSVG(F.D.personen[id])}</div><b>${F.D.personen[id].name}</b></div>`).join("");
+    s.querySelector("[data-b]").innerHTML = h.map(x => `<div class="auswahl ${beweise.includes(x.id) ? "an" : ""}" data-id="${x.id}"><small>${x.von}</small>${x.text}</div>`).join("");
+    s.querySelector("[data-g]").innerHTML = wer
+      ? (gruendeGemischt.length ? gruendeGemischt.map((t, i) => `<div class="auswahl ${grund === t ? "an" : ""}" data-i="${i}">${t}</div>`).join("")
+        : `<p class="de">Für ${F.D.personen[wer].name} gibt es keine passende Begründung. Prüft eure Wahl.</p>`)
+      : `<p class="de">Wählt zuerst eine Person.</p>`;
+    s.querySelectorAll("[data-p] .person-karte").forEach(k => k.onclick = () => { wer = k.dataset.id; grund = null; gruendeGemischt = mischen(gruende()); zeigen(); });
+    s.querySelectorAll("[data-b] .auswahl").forEach(k => k.onclick = () => {
+      const id = k.dataset.id;
+      if (beweise.includes(id)) beweise = beweise.filter(x => x !== id); else if (beweise.length < 2) beweise.push(id);
+      zeigen();
+    });
+    s.querySelectorAll("[data-g] .auswahl").forEach(k => k.onclick = () => { grund = gruendeGemischt[Number(k.dataset.i)]; zeigen(); });
+  };
+  zeigen();
+  s.querySelector("[data-los]").onclick = () => {
+    if (!wer || beweise.length < 2 || !grund) return;
+    const beweiseOk = gruppen.every(g => beweise.some(b => g.hinweise.includes(b)));
+    if (wer === F.taeter && beweiseOk && grund === beg[F.v].richtig) zeigeEnde();
+    else erklaeren(ERKL.anklage.text, ERKL.anklage.beispiel, () => { beweise = []; grund = null; zeigen(); });
+  };
+}
+function zeigeEnde(){
+  leeren();
+  const F = Z.fall;
+  const s = html(`<div class="brief papier" style="text-align:center">
+    <h2 style="color:var(--gruen);font-size:2rem;margin-top:0">Case closed!</h2>
+    <div style="width:140px;height:165px;margin:0 auto" class="portrait">${portraitSVG(F.D.personen[F.taeter])}</div>
+    <p class="en" style="font-family:var(--f-titel);font-size:1.35rem">${F.D.ende[F.v]}</p>
+    <p class="de">Lady Mapleton bekommt ihr Gemälde zurück. Gut ermittelt!</p>
+    <div class="reihe"><button class="knopf bordeaux">New case</button></div></div>`);
+  app.appendChild(s);
+  s.querySelector(".knopf").onclick = zeigeStart;
+}
+
+zeigeStart();
+</script>
+</body>
+</html>
