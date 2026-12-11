@@ -3,11 +3,16 @@
   =====================================================================
   THE MYSTERY OF MAPLETON MANOR – Englisch-Detektivspiel (Realschule BW)
   =====================================================================
-  Version: v0.2.0
+  Version: v0.2.1
   Autor:   M. Aldenius (mit Claude)
 
   Änderungsliste
   --------------
+  v0.2.1 (11.12.2026) – Fehlerkorrektur Fall-Logik (gemeldet bei Case 695)
+    - Mr Grants Geschichte ist jetzt eindeutig: angekommen um 7, um halb 8
+      in die Stadt (Blumen kaufen), um Viertel nach 8 zurück. Lady Mapleton
+      sagt dazu: „At half past seven he went out again.“
+    - Frage „Which play did you watch?“ ersetzt durch „What did you buy in town?“
   v0.2.0 (11.12.2026) – Verhöre 2.0
     - Jede Figur hat eigene Fragen (Pflicht + freiwillig), manche werden
       erst durch gefundene Hinweise freigeschaltet
@@ -145,7 +150,7 @@ svg.karte{width:100%;height:auto;max-height:calc(100vh - 120px);display:block;bo
 </head>
 <body>
 <div id="app"></div>
-<footer>The Mystery of Mapleton Manor · v0.2.0 · M. Aldenius</footer>
+<footer>The Mystery of Mapleton Manor · v0.2.1 · M. Aldenius</footer>
 
 <script src="daten/klasse7.js"></script>
 <script>
@@ -153,7 +158,7 @@ svg.karte{width:100%;height:auto;max-height:calc(100vh - 120px);display:block;bo
 /* =====================================================================
    1) EINSTELLUNGEN
    ===================================================================== */
-const VERSION = "v0.2.0";
+const VERSION = "v0.2.1";
 const KLASSEN = [6, 7, 8];
 const STERNE = ["★", "★★", "★★★"];
 const ZELLE = 20, SPALTEN = 40, ZEILEN = 30;            // Karte 800 x 600, Raster für die Wege

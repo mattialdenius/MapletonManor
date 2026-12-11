@@ -49,7 +49,7 @@ MAPLETON.faelle[7] = {
       begruessung: "Thank you for coming, detectives! Please find my painting.",
       hinweise: [
         { id: "lady1", text: "The painting was in the library at half past seven. I saw it myself." },
-        { id: "lady2", text: "Mr Grant arrived at seven. He wore a green scarf.", person: "grant" }
+        { id: "lady2", text: "Mr Grant arrived at seven. He wore a green scarf. At half past seven he went out again.", person: "grant" }
       ]
     },
     tom: {
@@ -121,22 +121,22 @@ MAPLETON.faelle[7] = {
         bausteine: ["Where", "were", "you", "at eight o'clock", "?"], hilfsverb: { index: 1, optionen: ["were", "was", "did"] }, falsch: ["was", "did"],
         aussage: "I was <b>in town</b> at eight o'clock.",
         regel: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.", beispiel: "Where were your friends at six?",
-        antwort: "I wasn't here. I was in town. I went to the theatre." },
+        antwort: "I arrived here at seven. At half past seven I went to town. So at eight o'clock I wasn't here – I was in town." },
       { id: "bus", typ: "P", de: "Frag, wie er in die Stadt gekommen ist.",
         bausteine: ["How", "did", "you", "get", "to town", "?"], hilfsverb: { index: 1, optionen: ["did", "were", "have"] }, falsch: ["got", "were"],
         aussage: "I got to town <b>by bus</b>.",
         regel: "Fragen im simple past: Fragewort + did + Person + Grundform des Verbs (get, nicht got).", beispiel: "How did she get home?",
         antwort: "I took the bus at half past seven." },
-      { id: "stueck", typ: "F", de: "Frag, welches Theaterstück er gesehen hat.",
-        bausteine: ["Which", "play", "did", "you", "watch", "?"], hilfsverb: { index: 2, optionen: ["did", "have", "were"] }, falsch: ["watched", "does"],
-        aussage: "I watched <b>a comedy</b>.",
-        regel: "Fragen im simple past: Fragewort + did + Person + Grundform des Verbs.", beispiel: "Which film did they see?",
-        antwort: "I watched a comedy. It was very funny." },
+      { id: "kauf", typ: "F", de: "Frag, was er in der Stadt gekauft hat.",
+        bausteine: ["What", "did", "you", "buy", "in town", "?"], hilfsverb: { index: 1, optionen: ["did", "were", "have"] }, falsch: ["bought", "have"],
+        aussage: "I bought <b>some flowers</b> in town.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform (buy, nicht bought).", beispiel: "What did she eat at the café?",
+        antwort: "I bought some flowers for Lady Mapleton. Aren't they beautiful?" },
       { id: "zurueck", typ: "P", de: "Frag, wann er zurückgekommen ist.",
         bausteine: ["When", "did", "you", "come back", "?"], hilfsverb: { index: 1, optionen: ["did", "were", "are"] }, falsch: ["came", "have"],
         aussage: "I came back at <b>quarter past eight</b>.",
         regel: "Fragen im simple past: Fragewort + did + Person + Grundform (come, nicht came).", beispiel: "When did your sister arrive?",
-        antwort: "I came back at quarter past eight." },
+        antwort: "I came back at quarter past eight – with the flowers for Lady Mapleton." },
       { id: "lib", typ: "P", de: "Frag, ob er jemals in der Bibliothek war.",
         bausteine: ["Have", "you", "ever", "been", "in the library", "?"], hilfsverb: { index: 0, optionen: ["Have", "Did", "Were"] }, falsch: ["Did", "was"],
         regel: "Fragen im present perfect: Have + Person + (ever) + 3. Form (been, seen …).", beispiel: "Have you ever been to London?",
@@ -303,7 +303,7 @@ MAPLETON.faelle[7] = {
   /* ---------- Begründung bei der Anklage ---------- */
   begruendung: {
     G: { richtig: "Mr Grant didn't take the bus, because the last bus left at seven. And his green scarf was behind the sofa in the library.",
-         falsch: ["Mr Grant is the thief, because he arrived at seven.", "Mr Grant is the thief, because he went to the theatre."] },
+         falsch: ["Mr Grant is the thief, because he arrived at seven.", "Mr Grant is the thief, because he bought some flowers."] },
     R: { richtig: "Ms Ray left the dining room at eight. And her pen was under the desk in the library.",
          falsch: ["Ms Ray is the thief, because she wrote a story.", "Ms Ray is the thief, because it was very dark."] },
     D: { richtig: "Nobody has cooked the dinner yet, so Mrs Dalton wasn't in the kitchen. And there is flour on the empty frame.",
