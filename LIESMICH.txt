@@ -1,6 +1,6 @@
 THE MYSTERY OF MAPLETON MANOR – Englisch-Detektivspiel (Realschule BW)
 =====================================================================
-Version: v0.1.0 (Prototyp, Phase 2) · Autor: M. Aldenius
+Version: v0.2.0 (Prototyp, Verhöre 2.0) · Autor: M. Aldenius
 
 WORUM GEHT ES?
 Ein Zweierteam ermittelt an einem iPad in einem alten Herrenhaus.

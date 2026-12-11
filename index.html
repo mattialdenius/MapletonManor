@@ -3,11 +3,18 @@
   =====================================================================
   THE MYSTERY OF MAPLETON MANOR – Englisch-Detektivspiel (Realschule BW)
   =====================================================================
-  Version: v0.1.0
+  Version: v0.2.0
   Autor:   M. Aldenius (mit Claude)
 
   Änderungsliste
   --------------
+  v0.2.0 (11.12.2026) – Verhöre 2.0
+    - Jede Figur hat eigene Fragen (Pflicht + freiwillig), manche werden
+      erst durch gefundene Hinweise freigeschaltet
+    - Vier Aufgabenformen beim Fragenbilden: Wählen, Ordnen, Fehler finden,
+      Umformen – je nach Sternen unterschiedlich verteilt
+    - Konfrontation: Nach jedem gefundenen Widerspruch wird der Person der
+      Widerspruch vorgehalten (Satz wählen bzw. bei ★★★ bauen)
   v0.1.0 (04.12.2026) – Erster Prototyp (Phase 2), Klasse 7, Fall 1
     - Frei begehbares Haus mit Garten (Tippen = hinlaufen)
     - Spuren untersuchen, Zeugen befragen, Verhöre mit Satzbausteinen
@@ -138,7 +145,7 @@ svg.karte{width:100%;height:auto;max-height:calc(100vh - 120px);display:block;bo
 </head>
 <body>
 <div id="app"></div>
-<footer>The Mystery of Mapleton Manor · v0.1.0 · M. Aldenius</footer>
+<footer>The Mystery of Mapleton Manor · v0.2.0 · M. Aldenius</footer>
 
 <script src="daten/klasse7.js"></script>
 <script>
@@ -146,7 +153,7 @@ svg.karte{width:100%;height:auto;max-height:calc(100vh - 120px);display:block;bo
 /* =====================================================================
    1) EINSTELLUNGEN
    ===================================================================== */
-const VERSION = "v0.1.0";
+const VERSION = "v0.2.0";
 const KLASSEN = [6, 7, 8];
 const STERNE = ["★", "★★", "★★★"];
 const ZELLE = 20, SPALTEN = 40, ZEILEN = 30;            // Karte 800 x 600, Raster für die Wege
@@ -227,13 +234,26 @@ function fallStarten(){
   };
   verd.forEach(p => Z.fall.gefragt[p] = new Set());
 }
+/* Ist ein Hinweis (Spur oder Zeugenaussage) schon bekannt? */
+function hinweisBekannt(id){
+  const F = Z.fall;
+  if (F.gefunden.has(id)) return true;
+  const z = F.zeugenHinweise.find(h => h.id === id);
+  return !!z && F.gehoert.has(z.von);
+}
+/* Welche Fragen kann man dieser Person gerade stellen? */
+function fragenVon(id){
+  const F = Z.fall;
+  return F.D.verhoere[id].filter(q => !q.frei || ((!q.frei.nurVariante || q.frei.nurVariante === F.v) && q.frei.hinweise.some(hinweisBekannt)));
+}
 function pflicht(){
   const F = Z.fall;
   const sp = F.spuren.filter(s => !s.extra);
   return {
     spuren: [sp.filter(s => F.gefunden.has(s.id)).length, sp.length],
     zeugen: [F.gehoert.size, 2],
-    verhoer: [F.verd.reduce((a, p) => a + F.gefragt[p].size, 0), F.verd.length * F.D.fragen.length]
+    verhoer: [F.verd.reduce((a, p) => a + F.D.verhoere[p].filter(q => q.typ === "P" && F.gefragt[p].has(q.id)).length, 0),
+              F.verd.reduce((a, p) => a + F.D.verhoere[p].filter(q => q.typ === "P").length, 0)]
   };
 }
 function allesErledigt(){ const p = pflicht(); return p.spuren[0] === p.spuren[1] && p.zeugen[0] === p.zeugen[1] && p.verhoer[0] === p.verhoer[1]; }
@@ -309,10 +329,12 @@ function karteSVG(){
   Object.entries(F.D.personen).forEach(([id, p]) => {
     if (!F.da(id)) return;
     const [x, y] = p.pos;
-    const fertig = p.zeuge ? F.gehoert.has(id) : F.gefragt[id].size === F.D.fragen.length;
+    const offenP = p.zeuge ? false : F.D.verhoere[id].some(q => q.typ === "P" && !F.gefragt[id].has(q.id));
+    const neu = p.zeuge ? false : fragenVon(id).some(q => q.frei && !F.gefragt[id].has(q.id));
+    const fertig = p.zeuge ? F.gehoert.has(id) : !offenP && !neu;
     s.push(`<g class="marker" data-person="${id}">${figurSVG(x, y, p.farbe, p.haar, false)}
       <g transform="translate(${x + 14},${y - 30})"><rect x="-2" y="-12" width="26" height="20" rx="8" fill="${fertig ? "#a8dcb2" : "#fff"}" ${U}/>
-      <text x="11" y="3" text-anchor="middle" font-size="13" font-weight="900" fill="#10202f">${fertig ? "✓" : "…"}</text></g>
+      <text x="11" y="3" text-anchor="middle" font-size="13" font-weight="900" fill="${neu ? "#8B1E3F" : "#10202f"}">${fertig ? "✓" : neu ? "!" : "…"}</text></g>
       <text x="${x}" y="${y + 30}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" stroke="#10202f" stroke-width="3" paint-order="stroke">${p.name}</text></g>`);
   });
   // Spielfigur
@@ -494,48 +516,136 @@ function personZeigen(id){
   verhoer(id);
 }
 
-/* ---------- Verhör ---------- */
+/* ---------- Verhör 2.0 ----------
+   Jede Figur hat eigene Fragen. Vier Aufgabenformen wechseln sich ab:
+   waehlen (Hilfsverb), ordnen (Bausteine), fehler (Fehler finden), umformen (Frage zu markiertem Satzteil) */
+const FORMEN = [["waehlen", "waehlen", "ordnen"], ["waehlen", "ordnen", "fehler"], ["ordnen", "fehler", "umformen"]];
+function formFuer(id, q){
+  const F = Z.fall, i = Object.keys(F.D.verhoere).indexOf(id) + F.D.verhoere[id].indexOf(q);
+  let f = FORMEN[Z.stufe][i % 3];
+  if (f === "umformen" && !q.aussage) f = "ordnen";
+  return f;
+}
+const frageText = q => q.bausteine.join(" ").replace(/ ([?!.])/g, "$1");
 function verhoer(id, letzteAntwort){
-  const F = Z.fall, p = F.D.personen[id];
+  const F = Z.fall, p = F.D.personen[id], liste = fragenVon(id);
   const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1">
       <h2>${p.name}</h2><div class="de">${p.rolle} · ${p.rolle_de}</div>
       <div class="blase" style="margin-top:8px">${letzteAntwort || "Yes? What do you want to know?"}</div></div></div>
-    <div class="fragenliste">${F.D.fragen.map(q => `<button class="frage-knopf ${F.gefragt[id].has(q.id) ? "ok" : ""}" data-q="${q.id}"><span class="haken">${F.gefragt[id].has(q.id) ? "✓" : "?"}</span>
-      <span>${F.gefragt[id].has(q.id) ? `<b>${q.bausteine.join(" ").replace(" ?", "?")}</b>` : q.de}</span></button>`).join("")}</div>
+    <div class="fragenliste">${liste.map(q => { const ok = F.gefragt[id].has(q.id);
+      return `<button class="frage-knopf ${ok ? "ok" : ""}" data-q="${q.id}"><span class="haken">${ok ? "✓" : q.frei ? "!" : "?"}</span>
+        <span style="flex:1">${ok ? `<b>${frageText(q)}</b>` : q.de}</span>
+        <span class="de" style="font-size:.8rem;font-weight:700">${q.typ === "P" ? "wichtig" : q.frei ? "neu" : "extra"}</span></button>`; }).join("")}</div>
     <div class="reihe"><button class="knopf hell" data-zu>Close</button></div>`);
   o.querySelector("[data-zu]").onclick = () => { o.remove(); weltAktualisieren(); };
   o.querySelectorAll("[data-q]").forEach(k => k.onclick = () => {
-    const q = F.D.fragen.find(x => x.id === k.dataset.q);
-    if (F.gefragt[id].has(q.id)){ o.remove(); verhoer(id, F.tx(F.D.antworten[id][q.id])); return; }
-    o.remove(); frageBauen(id, q);
+    const q = liste.find(x => x.id === k.dataset.q);
+    o.remove();
+    if (F.gefragt[id].has(q.id)) verhoer(id, F.tx(q.antwort)); else frageStellen(id, q);
   });
 }
-function frageBauen(id, q){
-  const F = Z.fall, p = F.D.personen[id];
-  const fest = Z.stufe === 0 ? 1 : 0;                  // Grün: erster Baustein liegt schon
-  let gelegt = q.bausteine.slice(0, fest);
-  const vorratStart = mischen(q.bausteine.slice(fest).concat(Z.stufe === 2 ? q.falsch : []));
-  let vorrat = vorratStart.slice();
-  const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1">
-      <h2>${p.name}</h2><div class="gross">${q.de}</div></div></div>
-    <div class="bauen"><div style="font-weight:800;margin-bottom:6px">Build a question:</div><div class="slots" data-slots></div>
-      <div style="margin:8px 0 4px;font-size:.9rem;opacity:.85">Tippt die Bausteine in der richtigen Reihenfolge an:</div><div class="vorrat" data-vorrat></div></div>
+function frageStellen(id, q){
+  const F = Z.fall, p = F.D.personen[id], form = formFuer(id, q);
+  const richtig = () => { F.gefragt[id].add(q.id); o.remove(); verhoer(id, F.tx(q.antwort)); };
+  const falsch = (danach) => erklaeren(q.regel, "Beispiel: " + q.beispiel, danach);
+  const titel = { waehlen: "Choose the right word:", ordnen: "Build a question:", fehler: "Find the mistake:", umformen: "Ask about the bold part:" }[form];
+  const auftrag = form === "umformen"
+    ? `<div class="blase" style="margin-top:6px">${q.aussage}</div><div class="de" style="margin-top:6px">Baut die Frage, auf die dieser Satz die Antwort ist (gefragt wird nach dem <b>fett gedruckten</b> Teil).</div>`
+    : `<div class="gross">${q.de}</div>`;
+  const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1"><h2>${p.name}</h2>${auftrag}</div></div>
+    <div class="bauen"><div style="font-weight:800;margin-bottom:6px">${titel}</div><div data-feld></div></div>
     <div class="reihe"><button class="knopf hell" data-zurueck>Back</button><button class="knopf gruen" data-fragen>Ask ✓</button></div>`);
-  const zeigen = () => {
-    o.querySelector("[data-slots]").innerHTML = gelegt.map((t, i) => `<button class="kachel ${i < fest ? "fest" : ""}" data-i="${i}">${t}</button>`).join("");
-    o.querySelector("[data-vorrat]").innerHTML = vorrat.map((t, i) => `<button class="kachel" data-v="${i}">${t}</button>`).join("");
-    o.querySelectorAll("[data-i]").forEach(k => k.onclick = () => { const i = Number(k.dataset.i); if (i < fest) return; vorrat.push(gelegt[i]); gelegt.splice(i, 1); zeigen(); });
-    o.querySelectorAll("[data-v]").forEach(k => k.onclick = () => { const i = Number(k.dataset.v); gelegt.push(vorrat[i]); vorrat.splice(i, 1); zeigen(); });
-  };
-  zeigen();
   o.querySelector("[data-zurueck]").onclick = () => { o.remove(); verhoer(id); };
-  o.querySelector("[data-fragen]").onclick = () => {
-    if (gelegt.join(" ") === q.bausteine.join(" ")){
-      F.gefragt[id].add(q.id); o.remove(); verhoer(id, F.tx(F.D.antworten[id][q.id]));
-    } else {
-      erklaeren(q.erklaerung, "Beispiel: " + q.beispiel, () => { gelegt = q.bausteine.slice(0, fest); vorrat = vorratStart.slice(); zeigen(); });
-    }
+  const feld = o.querySelector("[data-feld]"), knopf = o.querySelector("[data-fragen]");
+  const hv = q.hilfsverb;
+
+  if (form === "waehlen"){
+    let wahl = null;
+    const optionen = mischen(hv.optionen);
+    const zeigen = () => {
+      feld.innerHTML = `<div class="slots">${q.bausteine.map((t, i) => i === hv.index
+          ? `<span class="kachel" style="background:${wahl ? "#F4B942" : "#fff"};min-width:70px;text-align:center">${wahl || "___"}</span>`
+          : `<span class="kachel fest">${t}</span>`).join("")}</div>
+        <div class="vorrat">${optionen.map(t => `<button class="kachel" data-w="${t}">${t}</button>`).join("")}</div>`;
+      feld.querySelectorAll("[data-w]").forEach(k => k.onclick = () => { wahl = k.dataset.w; zeigen(); });
+    };
+    zeigen();
+    knopf.onclick = () => { if (!wahl) return; wahl === hv.optionen[0] ? richtig() : falsch(() => { wahl = null; zeigen(); }); };
+  }
+
+  if (form === "ordnen" || form === "umformen"){
+    const fest = Z.stufe === 0 ? 1 : 0;
+    const start = mischen(q.bausteine.slice(fest).concat(Z.stufe === 2 ? q.falsch : []));
+    let gelegt = q.bausteine.slice(0, fest), vorrat = start.slice();
+    const zeigen = () => {
+      feld.innerHTML = `<div class="slots">${gelegt.map((t, i) => `<button class="kachel ${i < fest ? "fest" : ""}" data-i="${i}">${t}</button>`).join("")}</div>
+        <div style="margin:8px 0 4px;font-size:.9rem;opacity:.85">Tippt die Bausteine in der richtigen Reihenfolge an:</div>
+        <div class="vorrat">${vorrat.map((t, i) => `<button class="kachel" data-v="${i}">${t}</button>`).join("")}</div>`;
+      feld.querySelectorAll("[data-i]").forEach(k => k.onclick = () => { const i = Number(k.dataset.i); if (i < fest) return; vorrat.push(gelegt[i]); gelegt.splice(i, 1); zeigen(); });
+      feld.querySelectorAll("[data-v]").forEach(k => k.onclick = () => { const i = Number(k.dataset.v); gelegt.push(vorrat[i]); vorrat.splice(i, 1); zeigen(); });
+    };
+    zeigen();
+    knopf.onclick = () => {
+      const ok = [q.bausteine].concat(q.alternativen || []).some(r => r.join(" ") === gelegt.join(" "));
+      ok ? richtig() : falsch(() => { gelegt = q.bausteine.slice(0, fest); vorrat = start.slice(); zeigen(); });
+    };
+  }
+
+  if (form === "fehler"){
+    // Ein Baustein ist falsch (das falsche Hilfsverb). Erst antippen, dann ersetzen.
+    const satz = q.bausteine.slice(); satz[hv.index] = hv.optionen[1];
+    let markiert = null, ersatz = null;
+    const optionen = mischen(hv.optionen);
+    const zeigen = () => {
+      feld.innerHTML = `<div class="slots">${satz.map((t, i) => `<button class="kachel" data-m="${i}" style="${markiert === i ? "background:#f3c1cd;border-color:#8B1E3F" : ""}">${i === markiert && ersatz ? ersatz : t}</button>`).join("")}</div>
+        <div style="margin:8px 0 4px;font-size:.9rem;opacity:.85">${markiert === null ? "Tippt den falschen Baustein an." : "Womit ersetzt ihr ihn?"}</div>
+        <div class="vorrat">${markiert === null ? "" : optionen.map(t => `<button class="kachel" data-e="${t}" style="${ersatz === t ? "background:#F4B942" : ""}">${t}</button>`).join("")}</div>`;
+      feld.querySelectorAll("[data-m]").forEach(k => k.onclick = () => { markiert = Number(k.dataset.m); ersatz = null; zeigen(); });
+      feld.querySelectorAll("[data-e]").forEach(k => k.onclick = () => { ersatz = k.dataset.e; zeigen(); });
+    };
+    zeigen();
+    knopf.onclick = () => {
+      if (markiert === null || !ersatz) return;
+      markiert === hv.index && ersatz === hv.optionen[0] ? richtig() : falsch(() => { markiert = null; ersatz = null; zeigen(); });
+    };
+  }
+}
+
+/* ---------- Konfrontation nach einem gefundenen Widerspruch ---------- */
+function konfrontation(gruppe, weiter){
+  const F = Z.fall, k = gruppe.konfrontation, p = F.D.personen[F.taeter];
+  const o = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1">
+      <h2>Confront ${p.name}!</h2><div class="gross">Haltet ${p.name} den Widerspruch vor. ${Z.stufe === 2 ? "Baut den Satz:" : "Welcher Satz ist richtig?"}</div></div></div>
+    <div class="bauen" data-feld></div><div class="reihe"><button class="knopf bordeaux" data-sagen>Say it!</button></div>`);
+  const feld = o.querySelector("[data-feld]"), knopf = o.querySelector("[data-sagen]");
+  const fertig = () => {
+    o.remove();
+    const r = overlay(`<div class="portrait-zeile"><div class="portrait">${portraitSVG(p)}</div><div style="flex:1"><h2>${p.name}</h2>
+      <div class="blase" style="background:#fbe9ee">${k.reaktion}</div></div></div><p class="de">Eine Ausrede – aber überzeugend ist sie nicht. Merkt euch den Beweis!</p>
+      <div class="reihe"><button class="knopf">OK</button></div>`);
+    r.querySelector(".knopf").onclick = () => { r.remove(); weiter(); };
   };
+  const fehler = (danach) => erklaeren(k.regel, "Tipp: Lest den Satz noch einmal genau – welche Zeitform passt?", danach);
+  if (Z.stufe === 2){
+    const start = mischen(k.bausteine.concat(k.falschBausteine));
+    let gelegt = [], vorrat = start.slice();
+    const zeigen = () => {
+      feld.innerHTML = `<div class="slots">${gelegt.map((t, i) => `<button class="kachel" data-i="${i}">${t}</button>`).join("")}</div>
+        <div class="vorrat">${vorrat.map((t, i) => `<button class="kachel" data-v="${i}">${t}</button>`).join("")}</div>`;
+      feld.querySelectorAll("[data-i]").forEach(x => x.onclick = () => { const i = Number(x.dataset.i); vorrat.push(gelegt[i]); gelegt.splice(i, 1); zeigen(); });
+      feld.querySelectorAll("[data-v]").forEach(x => x.onclick = () => { const i = Number(x.dataset.v); gelegt.push(vorrat[i]); vorrat.splice(i, 1); zeigen(); });
+    };
+    zeigen();
+    knopf.onclick = () => gelegt.join(" ") === k.bausteine.join(" ") ? fertig() : fehler(() => { gelegt = []; vorrat = start.slice(); zeigen(); });
+  } else {
+    const opt = mischen([k.richtig].concat(k.falsch)); let wahl = null;
+    const zeigen = () => {
+      feld.innerHTML = `<div class="liste-auswahl">${opt.map((t, i) => `<div class="auswahl" data-i="${i}" style="color:#10202f;${wahl === t ? "border-color:#8B1E3F;background:#fbe9ee" : ""}">${t}</div>`).join("")}</div>`;
+      feld.querySelectorAll("[data-i]").forEach(x => x.onclick = () => { wahl = opt[Number(x.dataset.i)]; zeigen(); });
+    };
+    zeigen();
+    knopf.onclick = () => { if (!wahl) return; wahl === k.richtig ? fertig() : fehler(() => { wahl = null; zeigen(); }); };
+  }
 }
 
 function erklaeren(text, beispiel, danach){
@@ -549,7 +659,7 @@ function erklaeren(text, beispiel, danach){
 /* ---------- Notizbuch & Wörter ---------- */
 function aussagenListe(){
   const F = Z.fall, l = [];
-  F.verd.forEach(id => F.D.fragen.forEach(q => { if (F.gefragt[id].has(q.id)) l.push({ id: id + "." + q.id, von: F.D.personen[id].name, text: F.tx(F.D.antworten[id][q.id]) }); }));
+  F.verd.forEach(id => F.D.verhoere[id].forEach(q => { if (F.gefragt[id].has(q.id)) l.push({ id: id + "." + q.id, von: F.D.personen[id].name, text: F.tx(q.antwort) }); }));
   return l;
 }
 function hinweisListe(){
@@ -606,6 +716,7 @@ function widersprueche(kopf){
     const gi = gruppen.findIndex(g => g.aussagen.includes(wa) && g.hinweise.includes(wh));
     if (gi >= 0 && !F.wGefunden.has(gi)){
       F.wGefunden.add(gi); wa = wh = null;
+      konfrontation(gruppen[gi], () => {
       if (F.wGefunden.size === gruppen.length){
         const o = overlay(`<h2 style="color:var(--gruen)">✓ Two lies found!</h2><p class="gross">Ihr habt beide Widersprüche gefunden. Jetzt rekonstruiert ihr den Abend.</p><div class="reihe"><button class="knopf">Next</button></div>`);
         o.querySelector(".knopf").onclick = () => { o.remove(); loesen(1); };
@@ -613,6 +724,7 @@ function widersprueche(kopf){
         const o = overlay(`<h2 style="color:var(--gruen)">✓ That doesn't match!</h2><p class="gross">Gut beobachtet! Findet noch einen Widerspruch.</p><div class="reihe"><button class="knopf">OK</button></div>`);
         o.querySelector(".knopf").onclick = () => { o.remove(); zeigen(); };
       }
+      });
     } else if (gi >= 0){
       const o = overlay(`<h2>Schon gefunden</h2><p class="gross">Diesen Widerspruch habt ihr schon. Sucht einen anderen.</p><div class="reihe"><button class="knopf">OK</button></div>`);
       o.querySelector(".knopf").onclick = () => o.remove();

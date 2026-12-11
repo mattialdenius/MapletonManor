@@ -104,72 +104,190 @@ MAPLETON.faelle[7] = {
     { id: "gate",     titel: "The gate", pos: [760, 560], text: "The gate is closed. The bus stop is behind the gate.", extra: true }
   ],
 
-  /* ---------- Verhör: Fragen aus Bausteinen ---------- */
-  fragen: [
-    { id: "q1", de: "Frag, wo die Person um acht Uhr war.",
-      bausteine: ["Where", "were", "you", "at eight o'clock", "?"], falsch: ["was", "did"],
-      erklaerung: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.",
-      beispiel: "Where were your friends at six?" },
-    { id: "q2", de: "Frag, was die Person dort gemacht hat.",
-      bausteine: ["What", "did", "you", "do", "there", "?"], falsch: ["does", "done"],
-      erklaerung: "Fragen im simple past: Fragewort + did + Person + Grundform des Verbs.",
-      beispiel: "What did she buy at the shop?" },
-    { id: "q3", de: "Frag, ob die Person heute Abend in der Bibliothek gewesen ist.",
-      bausteine: ["Have", "you", "been", "in the library", "this evening", "?"], falsch: ["Did", "was"],
-      erklaerung: "Fragen im present perfect: Have + Person + 3. Form (been, seen, done …).",
-      beispiel: "Have you been to London?" },
-    { id: "q4", de: "Frag, ob die Person jemanden gesehen hat.",
-      bausteine: ["Did", "you", "see", "anybody", "?"], falsch: ["saw", "Have"],
-      erklaerung: "Ja/Nein-Fragen im simple past: Did + Person + Grundform des Verbs (see, nicht saw).",
-      beispiel: "Did he hear anything?" }
-  ],
-
-  /* ---------- Antworten der Verdächtigen ---------- */
-  antworten: {
-    grant: {
-      q1: "I wasn't here. I was in town. I went to the theatre.",
-      q2: "I took the bus at half past seven and watched a play. I came back at quarter past eight.",
-      q3: "No, I haven't. I've never been in the library.",
-      q4: "No, I didn't. I was in town, remember?"
-    },
-    ray: {
-      q1: "I was in the dining room.",
-      q2: "I sat at the table and wrote a story about the manor.",
-      q3: "No, I haven't. I've never been in the library.",
-      q4: "It was very dark. I didn't see anybody."
-    },
-    dalton: {
-      q1: "I was in the kitchen.",
-      q2: "I cooked the dinner. I worked hard all evening.",
-      q3: "No. I haven't left the kitchen this evening.",
-      q4: { G: "Only Mr Harris. He came to the kitchen door at eight and asked for a cup of tea.",
-            R: "Only Mr Harris. He came to the kitchen door at eight and asked for a cup of tea.",
-            D: "No, I didn't. I was alone." }
-    },
-    harris: {
-      q1: "I was in the greenhouse. Then I went to the kitchen.",
-      q2: { G: "At eight o'clock I went to the kitchen door and asked Mrs Dalton for a cup of tea.",
-            R: "At eight o'clock I went to the kitchen door and asked Mrs Dalton for a cup of tea.",
-            D: "At eight o'clock I went to the kitchen door. But nobody was there, so I went back." },
-      q3: "No, I haven't. I cut myself in the greenhouse – look, I've got a plaster.",
-      q4: { G: "Yes, Mrs Dalton.", R: "Yes, Mrs Dalton.", D: "No. The kitchen was empty." }
-    },
-    patel: {
-      q1: "I was in the hall with Lady Mapleton.",
-      q2: "We talked about the old pictures in the house.",
-      q3: "Yes, I have. I went to the library at seven and looked at the painting. It's beautiful!",
-      q4: "Lady Mapleton. We stood in the hall and waited for the lights."
-    }
+  /* ---------- VERHÖRE 2.0 (freigegeben 11.12.2026) ----------
+     Jede Figur hat eigene Fragen.
+     typ:   "P" = Pflicht (nötig für die Lösung), "F" = freiwillig
+     frei:  wird erst freigeschaltet, wenn einer dieser Hinweise bekannt ist
+            (nurVariante: gibt es nur in dieser Variante)
+     bausteine:  richtige Frage in Bausteinen (alternativen = weitere richtige Reihenfolgen)
+     hilfsverb:  index = welcher Baustein; optionen[0] ist richtig (für „Wählen“ und „Fehler finden“)
+     falsch:     zusätzliche falsche Bausteine (★★★)
+     aussage:    für „Umformen“: Antwortsatz mit markiertem Teil (optional)
+     regel/beispiel: Erklärung bei Fehlern (Beispiel absichtlich mit anderem Inhalt)
+     antwort:    Text oder { G, R, D } je Variante                         */
+  verhoere: {
+    grant: [
+      { id: "ort", typ: "P", de: "Frag, wo er um acht Uhr war.",
+        bausteine: ["Where", "were", "you", "at eight o'clock", "?"], hilfsverb: { index: 1, optionen: ["were", "was", "did"] }, falsch: ["was", "did"],
+        aussage: "I was <b>in town</b> at eight o'clock.",
+        regel: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.", beispiel: "Where were your friends at six?",
+        antwort: "I wasn't here. I was in town. I went to the theatre." },
+      { id: "bus", typ: "P", de: "Frag, wie er in die Stadt gekommen ist.",
+        bausteine: ["How", "did", "you", "get", "to town", "?"], hilfsverb: { index: 1, optionen: ["did", "were", "have"] }, falsch: ["got", "were"],
+        aussage: "I got to town <b>by bus</b>.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform des Verbs (get, nicht got).", beispiel: "How did she get home?",
+        antwort: "I took the bus at half past seven." },
+      { id: "stueck", typ: "F", de: "Frag, welches Theaterstück er gesehen hat.",
+        bausteine: ["Which", "play", "did", "you", "watch", "?"], hilfsverb: { index: 2, optionen: ["did", "have", "were"] }, falsch: ["watched", "does"],
+        aussage: "I watched <b>a comedy</b>.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform des Verbs.", beispiel: "Which film did they see?",
+        antwort: "I watched a comedy. It was very funny." },
+      { id: "zurueck", typ: "P", de: "Frag, wann er zurückgekommen ist.",
+        bausteine: ["When", "did", "you", "come back", "?"], hilfsverb: { index: 1, optionen: ["did", "were", "are"] }, falsch: ["came", "have"],
+        aussage: "I came back at <b>quarter past eight</b>.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform (come, nicht came).", beispiel: "When did your sister arrive?",
+        antwort: "I came back at quarter past eight." },
+      { id: "lib", typ: "P", de: "Frag, ob er jemals in der Bibliothek war.",
+        bausteine: ["Have", "you", "ever", "been", "in the library", "?"], hilfsverb: { index: 0, optionen: ["Have", "Did", "Were"] }, falsch: ["Did", "was"],
+        regel: "Fragen im present perfect: Have + Person + (ever) + 3. Form (been, seen …).", beispiel: "Have you ever been to London?",
+        antwort: "No, I haven't. I've never been in the library." },
+      { id: "schal", typ: "F", frei: { hinweise: ["coats", "sofa"] }, de: "Frag, ob der grüne Schal ihm gehört.",
+        bausteine: ["Is", "the green scarf", "yours", "?"], hilfsverb: { index: 0, optionen: ["Is", "Are", "Does"] }, falsch: ["Are", "your"],
+        regel: "Fragen mit „to be“: Is/Are + Subjekt … ? Bei einem Schal (it) heißt es is. yours = deiner/Ihrer.", beispiel: "Is this bag yours?",
+        antwort: { G: "Er… yes, it is. I don't know where it is now.", R: "Yes, it is. It's with my coat in the hall.", D: "Yes, it is. It's with my coat in the hall." } }
+    ],
+    ray: [
+      { id: "ort", typ: "P", de: "Frag, wo sie um acht Uhr war.",
+        bausteine: ["Where", "were", "you", "at eight o'clock", "?"], hilfsverb: { index: 1, optionen: ["were", "was", "did"] }, falsch: ["was", "did"],
+        aussage: "I was <b>in the dining room</b> at eight o'clock.",
+        regel: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.", beispiel: "Where were your friends at six?",
+        antwort: "I was in the dining room." },
+      { id: "schreiben", typ: "P", de: "Frag, was sie geschrieben hat.",
+        bausteine: ["What", "did", "you", "write", "?"], hilfsverb: { index: 1, optionen: ["did", "have", "were"] }, falsch: ["wrote", "have"],
+        aussage: "I wrote <b>a story about the manor</b>.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform (write, nicht wrote).", beispiel: "What did he buy?",
+        antwort: "I wrote a story about the manor for my newspaper." },
+      { id: "vorher", typ: "F", de: "Frag, ob sie schon einmal über das Haus geschrieben hat.",
+        bausteine: ["Have", "you", "written", "about the manor", "before", "?"], hilfsverb: { index: 0, optionen: ["Have", "Did", "Were"] }, falsch: ["wrote", "Did"],
+        regel: "Fragen im present perfect: Have + Person + 3. Form (written). before steht am Ende.", beispiel: "Have you seen this film before?",
+        antwort: "No, I haven't. This is my first story about it." },
+      { id: "lib", typ: "P", de: "Frag, ob sie heute Abend in der Bibliothek gewesen ist.",
+        bausteine: ["Have", "you", "been", "in the library", "this evening", "?"], hilfsverb: { index: 0, optionen: ["Have", "Did", "Were"] }, falsch: ["Did", "was"],
+        regel: "Fragen im present perfect: Have + Person + 3. Form (been).", beispiel: "Have you been at home today?",
+        antwort: "No, I haven't. I've never been in the library." },
+      { id: "gesehen", typ: "F", de: "Frag, ob sie jemanden gesehen hat.",
+        bausteine: ["Did", "you", "see", "anybody", "?"], hilfsverb: { index: 0, optionen: ["Did", "Have", "Were"] }, falsch: ["saw", "Have"],
+        regel: "Ja/Nein-Fragen im simple past: Did + Person + Grundform (see, nicht saw).", beispiel: "Did he hear anything?",
+        antwort: "It was very dark. I didn't see anybody." },
+      { id: "stift", typ: "F", frei: { hinweise: ["desk", "table"] }, de: "Frag, ob der Kugelschreiber ihr gehört.",
+        bausteine: ["Is", "this pen", "yours", "?"], hilfsverb: { index: 0, optionen: ["Is", "Are", "Does"] }, falsch: ["Are", "your"],
+        regel: "Fragen mit „to be“: Is + Subjekt … ? yours = deiner/Ihrer.", beispiel: "Is this phone yours?",
+        antwort: { G: "Yes, it is. I wrote my story with it.", R: "Oh! Er… yes. I don't know how it got there.", D: "Yes, it is. I wrote my story with it." } },
+      { id: "warum", typ: "F", frei: { hinweise: ["tom2"], nurVariante: "R" }, de: "Frag, warum sie um acht das Esszimmer verlassen hat.",
+        bausteine: ["Why", "did", "you", "leave", "the dining room", "at eight", "?"], hilfsverb: { index: 1, optionen: ["did", "have", "were"] }, falsch: ["left", "have"],
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform (leave, nicht left).", beispiel: "Why did they go home?",
+        antwort: "I didn't! Tom is wrong. … Well, I went to the toilet. That's all." }
+    ],
+    dalton: [
+      { id: "ort", typ: "P", de: "Frag, wo sie um acht Uhr war.",
+        bausteine: ["Where", "were", "you", "at eight o'clock", "?"], hilfsverb: { index: 1, optionen: ["were", "was", "did"] }, falsch: ["was", "did"],
+        aussage: "I was <b>in the kitchen</b> at eight o'clock.",
+        regel: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.", beispiel: "Where were your friends at six?",
+        antwort: "I was in the kitchen." },
+      { id: "koch", typ: "P", de: "Frag, was sie heute Abend gekocht hat.",
+        bausteine: ["What", "did", "you", "cook", "tonight", "?"], hilfsverb: { index: 1, optionen: ["did", "have", "were"] }, falsch: ["cooked", "have"],
+        aussage: "I cooked <b>chicken with potatoes</b> tonight.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform (cook, nicht cooked).", beispiel: "What did you eat yesterday?",
+        antwort: "I cooked chicken with potatoes and a big apple crumble." },
+      { id: "besuch", typ: "P", de: "Frag, ob jemand in die Küche gekommen ist.",
+        bausteine: ["Has", "anybody", "come", "into the kitchen", "?"], hilfsverb: { index: 0, optionen: ["Has", "Have", "Is"] }, falsch: ["came", "Have"],
+        regel: "present perfect: has bei he/she/it und anybody, have bei I/you/we/they. Dann die 3. Form (come).", beispiel: "Has anybody seen my bag?",
+        antwort: { G: "Only Mr Harris. He came to the kitchen door at eight and asked for a cup of tea.", R: "Only Mr Harris. He came to the kitchen door at eight and asked for a cup of tea.", D: "No, nobody has come in. I was alone." } },
+      { id: "job", typ: "F", de: "Frag, ob sie ihren Job mag.",
+        bausteine: ["Do", "you", "like", "your job", "?"], hilfsverb: { index: 0, optionen: ["Do", "Does", "Are"] }, falsch: ["Does", "likes"],
+        regel: "Fragen im simple present: Do (bei I/you/we/they) oder Does (he/she/it) + Person + Grundform.", beispiel: "Do you like football?",
+        antwort: "Yes, I love cooking. One day I'm going to open my own restaurant." },
+      { id: "weg", typ: "P", de: "Frag, ob sie heute Abend die Küche verlassen hat.",
+        bausteine: ["Have", "you", "left", "the kitchen", "this evening", "?"], hilfsverb: { index: 0, optionen: ["Have", "Did", "Has"] }, falsch: ["Did", "leave"],
+        regel: "Fragen im present perfect: Have + Person + 3. Form (left). Bei „you“ heißt es have.", beispiel: "Have you left your bag at school?",
+        antwort: "No. I haven't left the kitchen this evening." },
+      { id: "ofen", typ: "F", frei: { hinweise: ["oven"], nurVariante: "D" }, de: "Frag, warum der Ofen kalt ist.",
+        bausteine: ["Why", "is", "the oven", "cold", "?"], hilfsverb: { index: 1, optionen: ["is", "are", "does"] }, falsch: ["are", "does"],
+        regel: "Fragen mit „to be“: Fragewort + is/are + Subjekt. Ein Ofen (it) → is.", beispiel: "Why is the window open?",
+        antwort: "Cold? Er… I wanted to start later." },
+      { id: "mehl", typ: "F", frei: { hinweise: ["frame"], nurVariante: "D" }, de: "Frag, warum Mehl am Rahmen ist.",
+        bausteine: ["Why", "is", "there", "flour", "on the frame", "?"], hilfsverb: { index: 1, optionen: ["is", "are", "has"] }, falsch: ["are", "flours"],
+        regel: "flour kann man nicht zählen: there is flour (nicht are, nicht flours).", beispiel: "Why is there water on the floor?",
+        antwort: "Flour? I don't know! Lots of people have flour!" }
+    ],
+    harris: [
+      { id: "ort", typ: "P", de: "Frag, wo er um acht Uhr war.",
+        bausteine: ["Where", "were", "you", "at eight o'clock", "?"], hilfsverb: { index: 1, optionen: ["were", "was", "did"] }, falsch: ["was", "did"],
+        aussage: "I was <b>in the greenhouse</b> at eight o'clock.",
+        regel: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.", beispiel: "Where were your friends at six?",
+        antwort: "I was in the greenhouse. Then I went to the kitchen." },
+      { id: "stiefel", typ: "P", de: "Frag, warum seine Stiefel so schmutzig sind.",
+        bausteine: ["Why", "are", "your boots", "so muddy", "?"], hilfsverb: { index: 1, optionen: ["are", "is", "do"] }, falsch: ["is", "do"],
+        regel: "Mehrzahl (boots) → are: Why are your boots …?", beispiel: "Why are your shoes so wet?",
+        antwort: "I work in the garden all day. It has rained a lot today." },
+      { id: "verletzt", typ: "F", frei: { hinweise: ["pot"] }, de: "Frag, wie er sich verletzt hat.",
+        bausteine: ["How", "did", "you", "hurt", "yourself", "?"], hilfsverb: { index: 1, optionen: ["did", "were", "are"] }, falsch: ["yourselves", "hurted"],
+        regel: "Reflexivpronomen: you (eine Person) → yourself. hurt – hurt – hurt ist unregelmäßig.", beispiel: "How did she hurt herself?",
+        antwort: "I cut myself on a broken flowerpot. Look, I've got a plaster." },
+      { id: "tuer", typ: "P", de: "Frag, was er an der Küchentür gemacht hat.",
+        bausteine: ["What", "did", "you", "do", "at the kitchen door", "?"], hilfsverb: { index: 1, optionen: ["did", "have", "were"] }, falsch: ["done", "does"],
+        aussage: "I <b>asked for a cup of tea</b> at the kitchen door.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform (do).", beispiel: "What did you do at the weekend?",
+        antwort: { G: "I asked Mrs Dalton for a cup of tea.", R: "I asked Mrs Dalton for a cup of tea.", D: "Nothing. Nobody was there, so I went back." } },
+      { id: "tempo", typ: "F", de: "Frag, ob er heute schnell oder langsam gearbeitet hat.",
+        bausteine: ["Did", "you", "work", "quickly or slowly", "today", "?"], hilfsverb: { index: 0, optionen: ["Did", "Have", "Were"] }, falsch: ["quick", "Have"],
+        regel: "Wie jemand etwas tut → Adverb (quickly, slowly). Ja/Nein-Frage im simple past mit Did.", beispiel: "Did she speak quietly?",
+        antwort: "Slowly! I'm not young any more." }
+    ],
+    patel: [
+      { id: "ort", typ: "P", de: "Frag, wo sie um acht Uhr war.",
+        bausteine: ["Where", "were", "you", "at eight o'clock", "?"], hilfsverb: { index: 1, optionen: ["were", "was", "did"] }, falsch: ["was", "did"],
+        aussage: "I was <b>in the hall</b> at eight o'clock.",
+        regel: "Fragen mit „to be“ im simple past: Fragewort + was/were + Person. Bei „you“ heißt es were.", beispiel: "Where were your friends at six?",
+        antwort: "I was in the hall with Lady Mapleton." },
+      { id: "bild", typ: "P", de: "Frag, ob sie das Gemälde heute gesehen hat.",
+        bausteine: ["Have", "you", "seen", "the painting", "today", "?"], hilfsverb: { index: 0, optionen: ["Have", "Did", "Has"] }, falsch: ["saw", "Did"],
+        regel: "Fragen im present perfect: Have + Person + 3. Form (seen, nicht saw).", beispiel: "Have you seen my keys today?",
+        antwort: "Yes, I have. I went to the library at seven and looked at it. It's beautiful!" },
+      { id: "thema", typ: "F", de: "Frag, worüber sie gesprochen hat.",
+        bausteine: ["What", "did", "you", "talk", "about", "?"], hilfsverb: { index: 1, optionen: ["did", "have", "were"] }, falsch: ["talked", "have"],
+        aussage: "We talked about <b>the old pictures</b>.",
+        regel: "Fragen im simple past: Fragewort + did + Person + Grundform. about steht am Ende.", beispiel: "What did they laugh about?",
+        antwort: "We talked about the old pictures in the house." },
+      { id: "gehoert", typ: "F", de: "Frag, ob sie etwas gehört hat.",
+        bausteine: ["Did", "you", "hear", "anything", "?"], hilfsverb: { index: 0, optionen: ["Did", "Have", "Were"] }, falsch: ["heard", "Have"],
+        regel: "Ja/Nein-Fragen im simple past: Did + Person + Grundform (hear, nicht heard).", beispiel: "Did she see anybody?",
+        antwort: "Only the rain – and a cat in the library!" }
+    ]
   },
 
-  /* ---------- Widersprüche je Variante (Aussage ↔ Hinweis) ---------- */
+  /* ---------- Widersprüche je Variante (Aussage ↔ Hinweis) + Konfrontation ---------- */
   widersprueche: {
-    G: [ { aussagen: ["grant.q1", "grant.q2"], hinweise: ["bus"] },
-         { aussagen: ["grant.q3"], hinweise: ["sofa", "coats"] } ],
-    R: [ { aussagen: ["ray.q1", "ray.q2"], hinweise: ["tom2"] },
-         { aussagen: ["ray.q3"], hinweise: ["desk"] } ],
-    D: [ { aussagen: ["dalton.q2"], hinweise: ["oven"] },
-         { aussagen: ["dalton.q1", "dalton.q3"], hinweise: ["frame"] } ]
+    G: [ { aussagen: ["grant.ort", "grant.bus"], hinweise: ["bus"],
+           konfrontation: { richtig: "But the last bus left at seven!", falsch: ["But the last bus has left at seven!", "But the last bus leaves at seven yesterday!"],
+             bausteine: ["But", "the last bus", "left", "at seven", "!"], falschBausteine: ["has left", "leaves"],
+             regel: "Bei einer Zeitangabe in der Vergangenheit (at seven, yesterday) steht das simple past – nicht das present perfect.",
+             reaktion: "Er… I… I took a taxi!" } },
+         { aussagen: ["grant.lib"], hinweise: ["sofa", "coats"],
+           konfrontation: { richtig: "But your scarf was behind the sofa in the library!", falsch: ["But your scarf has been behind the sofa at eight!", "But your scarf is behind the sofa yesterday!"],
+             bausteine: ["But", "your scarf", "was", "behind the sofa", "in the library", "!"], falschBausteine: ["has been", "is"],
+             regel: "Es geht um die Vergangenheit (heute Abend um acht) → simple past: was.",
+             reaktion: "I… I don't know how it got there!" } } ],
+    R: [ { aussagen: ["ray.ort"], hinweise: ["tom2"],
+           konfrontation: { richtig: "But Tom saw you! You left the dining room at eight!", falsch: ["But Tom has seen you! You have left the dining room at eight!", "But Tom sees you! You leave the dining room at eight yesterday!"],
+             bausteine: ["But Tom saw you!", "You", "left", "the dining room", "at eight", "!"], falschBausteine: ["have left", "leave"],
+             regel: "at eight = Zeitpunkt in der Vergangenheit → simple past: saw, left.",
+             reaktion: "Well… I went to the toilet. That's all!" } },
+         { aussagen: ["ray.lib"], hinweise: ["desk"],
+           konfrontation: { richtig: "But your pen was under the desk in the library!", falsch: ["But your pen were under the desk in the library!", "But your pen has been under the desk at eight!"],
+             bausteine: ["But", "your pen", "was", "under the desk", "in the library", "!"], falschBausteine: ["were", "has been"],
+             regel: "Ein Stift (it) → was. Und weil es um die Vergangenheit geht: simple past.",
+             reaktion: "Oh… er… somebody put it there!" } } ],
+    D: [ { aussagen: ["dalton.koch"], hinweise: ["oven"],
+           konfrontation: { richtig: "But nobody has cooked the dinner yet! The oven is cold.", falsch: ["But nobody has cook the dinner yet! The oven is cold.", "But nobody have cooked the dinner yet! The oven is cold."],
+             bausteine: ["But", "nobody", "has cooked", "the dinner", "yet", "!"], falschBausteine: ["have cooked", "has cook"],
+             regel: "present perfect mit yet: has/have + 3. Form (cooked). Bei nobody heißt es has.",
+             reaktion: "I… I wanted to start later!" } },
+         { aussagen: ["dalton.ort", "dalton.weg"], hinweise: ["frame"],
+           konfrontation: { richtig: "But there is flour on the empty frame!", falsch: ["But there are flour on the empty frame!", "But there is flours on the empty frame!"],
+             bausteine: ["But", "there", "is", "flour", "on the empty frame", "!"], falschBausteine: ["are", "flours"],
+             regel: "flour kann man nicht zählen: there is flour (nicht are, nicht flours).",
+             reaktion: "Flour? Lots of people have flour!" } } ]
   },
 
   /* ---------- Zeitleiste (richtige Reihenfolge) ---------- */
